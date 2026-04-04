@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "876548305796",
+    "project_id": "attendanceapp-67238",
+    "storage_bucket": "attendanceapp-67238.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:876548305796:android:027695c05b56a782a463d1",
+        "android_client_info": {
+          "package_name": "com.radcomsoftwareservices.attendanceapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "876548305796-ohhvest0417qglptmd6su0a83u2jbe7l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmW_MyynQE0IEbyNu0qr-q45tAkJcrkW0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "876548305796-ohhvest0417qglptmd6su0a83u2jbe7l.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
