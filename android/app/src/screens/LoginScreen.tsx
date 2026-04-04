@@ -8,12 +8,14 @@ import {
   StatusBar,
   Alert,
 } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import {
   GoogleSignin,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
+import radcomLogoSvg from '../assets/radcomLogoSvg';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -26,7 +28,6 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const handleGoogleLogin = async (): Promise<void> => {
     try {
       const userInfo = await GoogleSignin.signIn();
-      console.log('Google User Info:', userInfo);
 
       const userName = userInfo?.data?.user?.name ?? 'Employee';
       const userEmail = userInfo?.data?.user?.email ?? '';
@@ -38,8 +39,6 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
         userEmail,
       });
     } catch (error: any) {
-      console.log('Google Sign-In Error:', error);
-
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
         Alert.alert('Cancelled', 'Google sign in was cancelled');
       } else if (error.code === statusCodes.IN_PROGRESS) {
@@ -56,8 +55,8 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
       <View style={styles.container}>
         <View style={styles.topSection}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>R</Text>
+          <View style={styles.logoBox}>
+            <SvgXml xml={radcomLogoSvg} width={150} height={60} />
           </View>
 
           <Text style={styles.companyName}>Radcom Software Services</Text>
@@ -119,19 +118,15 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
   },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#FFFFFF',
+  logoBox: {
+    width: 170,
+    height: 70,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
-  },
-  logoText: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#0A2A66',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 8,
   },
   companyName: {
     fontSize: 22,
