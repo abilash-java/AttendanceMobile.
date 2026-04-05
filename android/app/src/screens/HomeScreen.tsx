@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   SafeAreaView,
   View,
@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   ScrollView,
   Image,
+  Animated,
+  PanResponder,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
 import homeAnimation from '../assets/lottie/Home.json';
@@ -18,7 +20,7 @@ import { MainTabParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<MainTabParamList, 'Home'>;
 
-const HomeScreen: React.FC<Props> = ({ route }) => {
+const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
   const { userName, userEmail, photo } = route.params;
   const [selectedDate, setSelectedDate] = useState<number>(3);
 
@@ -31,6 +33,47 @@ const HomeScreen: React.FC<Props> = ({ route }) => {
   ];
 
   const firstLetter = userName ? userName.charAt(0).toUpperCase() : 'U';
+
+  const swipeX = useRef(new Animated.Value(0)).current;
+  const maxSwipe = 220;
+
+  const completeCheckIn = () => {
+    navigation.navigate('AttendanceEntry', {
+      userName,
+      userEmail,
+      photo,
+    });
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        return Math.abs(gestureState.dx) > 10;
+      },
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dx > 0 && gestureState.dx <= maxSwipe) {
+          swipeX.setValue(gestureState.dx);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dx > maxSwipe - 40) {
+          Animated.timing(swipeX, {
+            toValue: maxSwipe,
+            duration: 150,
+            useNativeDriver: false,
+          }).start(() => {
+            swipeX.setValue(0);
+            completeCheckIn();
+          });
+        } else {
+          Animated.spring(swipeX, {
+            toValue: 0,
+            useNativeDriver: false,
+          }).start();
+        }
+      },
+    })
+  ).current;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -165,13 +208,22 @@ const HomeScreen: React.FC<Props> = ({ route }) => {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.checkInButton}>
-          <View style={styles.checkIconWrap}>
-            <Text style={styles.checkIcon}>→</Text>
-          </View>
+        <View style={styles.checkInButton}>
           <Text style={styles.checkInButtonText}>Swipe to Check In</Text>
-        </TouchableOpacity>
-      </ScrollView>     
+
+          <Animated.View
+            style={[
+              styles.swipeThumb,
+              {
+                transform: [{ translateX: swipeX }],
+              },
+            ]}
+            {...panResponder.panHandlers}
+          >
+            <Text style={styles.checkIcon}>→</Text>
+          </Animated.View>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -391,31 +443,34 @@ const styles = StyleSheet.create({
     marginBottom: 26,
     backgroundColor: '#3D82F6',
     borderRadius: 16,
-    paddingVertical: 16,
+    height: 72,
+    justifyContent: 'center',
     paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+    position: 'relative',
+    overflow: 'hidden',
   },
-  checkIconWrap: {
+  checkInButtonText: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  swipeThumb: {
+    position: 'absolute',
+    left: 10,
+    top: 10,
     width: 52,
     height: 52,
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
   },
   checkIcon: {
     fontSize: 30,
     color: '#3D82F6',
     fontWeight: '700',
   },
-  checkInButtonText: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '700',
-  },
-
   bottomNav: {
     height: 90,
     backgroundColor: '#FFFFFF',

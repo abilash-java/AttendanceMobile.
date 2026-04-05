@@ -102,8 +102,8 @@ export default MainTabs;
 const styles = StyleSheet.create({
   tabBar: {
     height: 86,
-    paddingTop: 8,
-    paddingBottom: 10,
+    paddingTop: 10,
+    paddingBottom: 8,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
@@ -118,11 +118,11 @@ const styles = StyleSheet.create({
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: 1,
   },
   lottieIcon: {
-    width: 28,
-    height: 28,
+    width: 45,
+    height: 35,
   },
   tabLabel: {
     fontSize: 11,
