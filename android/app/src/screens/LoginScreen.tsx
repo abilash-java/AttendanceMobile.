@@ -15,6 +15,7 @@ import {
 } from '@react-native-google-signin/google-signin';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
+import { saveSession } from '../utils/session';
 import radcomLogoSvg from '../assets/radcomLogoSvg';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
@@ -22,7 +23,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 GoogleSignin.configure({
   webClientId:
     '876548305796-ohhvest0417qglptmd6su0a83u2jbe7l.apps.googleusercontent.com',
-    scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
+  scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
 });
 
 const LoginScreen: React.FC<Props> = ({ navigation }) => {
@@ -31,15 +32,24 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
       await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
       const tokens = await GoogleSignin.getTokens();
-  
+
       const userName = userInfo?.data?.user?.name ?? 'Employee';
       const userEmail = userInfo?.data?.user?.email ?? '';
+      const photo = userInfo?.data?.user?.photo ?? '';
       const accessToken = tokens.accessToken;
-  
-      navigation.replace('Home', {
+
+      await saveSession({
         userName,
         userEmail,
         accessToken,
+        photo,
+      });
+
+      navigation.replace('MainTabs', {
+        userName,
+        userEmail,
+        accessToken,
+        photo,
       });
     } catch (error: any) {
       console.log('Google Sign-In Error:', error);

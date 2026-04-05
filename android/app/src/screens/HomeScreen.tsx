@@ -1,8 +1,4 @@
-import React, { useRef, useState } from 'react';
-import homeAnimation from '../assets/lottie/Home.json';
-import profileAnimation from '../assets/lottie/User.json';
-import mailAnimation from '../assets/lottie/Mail.json';
-import scheduleAnimation from '../assets/lottie/Scheduled Animation.json';
+import React, { useState } from 'react';
 import {
   SafeAreaView,
   View,
@@ -10,17 +6,21 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Image,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
+import homeAnimation from '../assets/lottie/Home.json';
+import profileAnimation from '../assets/lottie/User.json';
+import mailAnimation from '../assets/lottie/Mail.json';
+import scheduleAnimation from '../assets/lottie/Scheduled Animation.json';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types/navigation';
+import { MainTabParamList } from '../types/navigation';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+type Props = NativeStackScreenProps<MainTabParamList, 'Home'>;
 
-const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { userName, userEmail, accessToken } = route.params;
+const HomeScreen: React.FC<Props> = ({ route }) => {
+  const { userName, userEmail, photo } = route.params;
   const [selectedDate, setSelectedDate] = useState<number>(3);
-  const homeLottieRef = useRef<LottieView>(null);
 
   const dateList = [
     { day: '01', week: 'Mon' },
@@ -37,9 +37,13 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
       <ScrollView showsVerticalScrollIndicator={false} style={styles.container}>
         <View style={styles.header}>
           <View style={styles.profileSection}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{firstLetter}</Text>
-            </View>
+            {photo ? (
+              <Image source={{ uri: photo }} style={styles.avatarImage} />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{firstLetter}</Text>
+              </View>
+            )}
 
             <View>
               <Text style={styles.userName}>{userName}</Text>
@@ -161,82 +165,13 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
           </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.checkInButton}
-          onPress={() =>
-            navigation.navigate('AttendanceEntry', {
-              userName,
-              userEmail,
-            })
-          }
-        >
+        <TouchableOpacity style={styles.checkInButton}>
           <View style={styles.checkIconWrap}>
             <Text style={styles.checkIcon}>→</Text>
           </View>
           <Text style={styles.checkInButtonText}>Swipe to Check In</Text>
         </TouchableOpacity>
-      </ScrollView>
-
-      <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem}>
-          <View style={styles.navIconWrap}>
-            <LottieView
-              ref={homeLottieRef}
-              source={homeAnimation}
-              autoPlay
-              loop
-              style={styles.lottieIcon}
-            />
-          </View>
-          <Text style={styles.activeTabLabel}>Home</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() =>
-            navigation.navigate('Mail', {
-              accessToken,
-              userName,
-              userEmail,
-            })
-          }
-        >
-          <View style={styles.navIconWrap}>
-            <LottieView
-              source={mailAnimation}
-              autoPlay
-              loop
-              style={styles.lottieIcon}
-            />
-          </View>
-          <Text style={styles.activeTabLabel}>Mail</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem}>
-          <View style={styles.navIconWrap}>
-            <LottieView
-              source={scheduleAnimation}
-              autoPlay
-              loop
-              style={styles.lottieIcon}
-            />
-          </View>
-          <Text style={styles.activeTabLabel}>Schedule</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navItem}>
-          <View style={styles.navIconWrap}>
-            <LottieView
-              source={profileAnimation}
-              autoPlay
-              loop
-              style={styles.lottieIcon}
-            />
-          </View>
-          <Text style={styles.activeTabLabel}>Profile</Text>
-        </TouchableOpacity>
-      </View>
-
+      </ScrollView>     
     </SafeAreaView>
   );
 };
@@ -269,6 +204,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A2A66',
     justifyContent: 'center',
     alignItems: 'center',
+    marginRight: 12,
+  },
+  avatarImage: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     marginRight: 12,
   },
   avatarText: {
@@ -474,6 +415,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700',
   },
+
   bottomNav: {
     height: 90,
     backgroundColor: '#FFFFFF',
@@ -503,12 +445,19 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   lottieIcon: {
-    width: 45,
-    height: 45,
+    width: 28,
+    height: 28,
   },
   activeTabLabel: {
     fontSize: 12,
     color: '#3D82F6',
+    fontWeight: '700',
+    textAlign: 'center',
+    minHeight: 16,
+  },
+  tabLabel: {
+    fontSize: 12,
+    color: '#6B7280',
     fontWeight: '600',
     textAlign: 'center',
     minHeight: 16,
