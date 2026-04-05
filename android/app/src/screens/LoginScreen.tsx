@@ -22,30 +22,27 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 GoogleSignin.configure({
   webClientId:
     '876548305796-ohhvest0417qglptmd6su0a83u2jbe7l.apps.googleusercontent.com',
+    scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
 });
 
 const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const handleGoogleLogin = async (): Promise<void> => {
     try {
+      await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
-
+      const tokens = await GoogleSignin.getTokens();
+  
       const userName = userInfo?.data?.user?.name ?? 'Employee';
       const userEmail = userInfo?.data?.user?.email ?? '';
-
-      Alert.alert('Login Successful', `Welcome ${userName}`);
-
+      const accessToken = tokens.accessToken;
+  
       navigation.replace('Home', {
         userName,
         userEmail,
+        accessToken,
       });
     } catch (error: any) {
-      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-        Alert.alert('Cancelled', 'Google sign in was cancelled');
-      } else if (error.code === statusCodes.IN_PROGRESS) {
-        Alert.alert('Please wait', 'Sign in is already in progress');
-      } else {
-        Alert.alert('Error', error?.message || 'Google sign in failed');
-      }
+      console.log('Google Sign-In Error:', error);
     }
   };
 

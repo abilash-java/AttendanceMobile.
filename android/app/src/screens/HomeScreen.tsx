@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import homeAnimation from '../assets/lottie/Home.json';
+import profileAnimation from '../assets/lottie/User.json';
+import mailAnimation from '../assets/lottie/Mail.json';
+import scheduleAnimation from '../assets/lottie/Scheduled Animation.json';
 import {
   SafeAreaView,
   View,
@@ -7,14 +11,16 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
+import LottieView from 'lottie-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
 const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { userName, userEmail } = route.params;
+  const { userName, userEmail, accessToken } = route.params;
   const [selectedDate, setSelectedDate] = useState<number>(3);
+  const homeLottieRef = useRef<LottieView>(null);
 
   const dateList = [
     { day: '01', week: 'Mon' },
@@ -173,24 +179,64 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
 
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem}>
-          <View style={styles.activeNavIcon}>
-            <Text style={styles.activeNavText}>⌂</Text>
+          <View style={styles.navIconWrap}>
+            <LottieView
+              ref={homeLottieRef}
+              source={homeAnimation}
+              autoPlay
+              loop
+              style={styles.lottieIcon}
+            />
           </View>
           <Text style={styles.activeTabLabel}>Home</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>📅</Text>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() =>
+            navigation.navigate('Mail', {
+              accessToken,
+              userName,
+              userEmail,
+            })
+          }
+        >
+          <View style={styles.navIconWrap}>
+            <LottieView
+              source={mailAnimation}
+              autoPlay
+              loop
+              style={styles.lottieIcon}
+            />
+          </View>
+          <Text style={styles.activeTabLabel}>Mail</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>✉</Text>
+          <View style={styles.navIconWrap}>
+            <LottieView
+              source={scheduleAnimation}
+              autoPlay
+              loop
+              style={styles.lottieIcon}
+            />
+          </View>
+          <Text style={styles.activeTabLabel}>Schedule</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>👤</Text>
+          <View style={styles.navIconWrap}>
+            <LottieView
+              source={profileAnimation}
+              autoPlay
+              loop
+              style={styles.lottieIcon}
+            />
+          </View>
+          <Text style={styles.activeTabLabel}>Profile</Text>
         </TouchableOpacity>
       </View>
+
     </SafeAreaView>
   );
 };
@@ -429,11 +475,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   bottomNav: {
-    height: 86,
+    height: 90,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 16,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     shadowColor: '#000',
@@ -443,30 +490,27 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   navItem: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    height: 70,
   },
-  activeNavIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#3D82F6',
-    justifyContent: 'center',
+  navIconWrap: {
+    width: 40,
+    height: 40,
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 4,
   },
-  activeNavText: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '700',
+  lottieIcon: {
+    width: 45,
+    height: 45,
   },
   activeTabLabel: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#3D82F6',
     fontWeight: '600',
-  },
-  navIcon: {
-    fontSize: 24,
-    color: '#222',
+    textAlign: 'center',
+    minHeight: 16,
   },
 });
