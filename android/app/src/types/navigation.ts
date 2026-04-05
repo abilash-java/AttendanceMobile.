@@ -11,6 +11,11 @@ export type RootStackParamList = {
     accessToken: string;
     messageId: string;
   };
+  EditProfile: {
+    userName?: string;
+    userEmail?: string;
+    photo?: string;
+  };
 };
 
 export type MainTabParamList = {

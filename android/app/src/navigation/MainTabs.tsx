@@ -6,10 +6,11 @@ import homeAnimation from '../assets/lottie/Home.json';
 import mailAnimation from '../assets/lottie/Mail.json';
 import scheduleAnimation from '../assets/lottie/Scheduled Animation.json';
 import profileAnimation from '../assets/lottie/User.json';
+import ProfileScreen from '../screens/ProfileScreen';
 import HomeScreen from '../screens/HomeScreen';
 import MailScreen from '../screens/MailScreen';
 import AttendanceEntryScreen from '../screens/AttendanceEntryScreen';
-import ProfileScreen from '../screens/ProfileScreen';
+
 import { MainTabParamList, RootStackParamList } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
 
@@ -20,23 +21,23 @@ type Props = {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const TabIcon = ({
-    source,
-    label,
-    focused,
-  }: {
-    source: any;
-    label: string;
-    focused: boolean;
-  }) => (
-    <View style={styles.tabItem}>
-      <View style={styles.iconWrap}>
-        <LottieView source={source} autoPlay loop style={styles.lottieIcon} />
-      </View>
-      <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>
-        {label}
-      </Text>
+  source,
+  label,
+  focused,
+}: {
+  source: any;
+  label: string;
+  focused: boolean;
+}) => (
+  <View style={styles.tabItem}>
+    <View style={styles.iconWrap}>
+      <LottieView source={source} autoPlay loop style={styles.lottieIcon} />
     </View>
-  );
+    <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>
+      {label}
+    </Text>
+  </View>
+);
 
 const MainTabs: React.FC<Props> = ({ route }) => {
   const { userName, userEmail, accessToken, photo } = route.params;
@@ -59,6 +60,7 @@ const MainTabs: React.FC<Props> = ({ route }) => {
           ),
         }}
       />
+
       <Tab.Screen
         name="Mail"
         component={MailScreen}
@@ -69,6 +71,7 @@ const MainTabs: React.FC<Props> = ({ route }) => {
           ),
         }}
       />
+
       <Tab.Screen
         name="AttendanceEntry"
         component={AttendanceEntryScreen}
@@ -83,6 +86,7 @@ const MainTabs: React.FC<Props> = ({ route }) => {
           ),
         }}
       />
+
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
@@ -102,8 +106,8 @@ export default MainTabs;
 const styles = StyleSheet.create({
   tabBar: {
     height: 86,
-    paddingTop: 10,
-    paddingBottom: 8,
+    paddingTop: 8,
+    paddingBottom: 10,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
@@ -118,11 +122,11 @@ const styles = StyleSheet.create({
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 1,
+    marginBottom: 4,
   },
   lottieIcon: {
-    width: 45,
-    height: 35,
+    width: 28,
+    height: 28,
   },
   tabLabel: {
     fontSize: 11,

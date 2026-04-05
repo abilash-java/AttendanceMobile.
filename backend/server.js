@@ -6,7 +6,7 @@ const { createClient } = require('@supabase/supabase-js');
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 app.use(cors());
 app.use(express.json());
@@ -24,6 +24,8 @@ const supabase = createClient(
 app.get('/', (req, res) => {
   res.json({ message: 'Attendance API is running' });
 });
+
+/* ---------------- Attendance APIs ---------------- */
 
 app.post('/attendance', async (req, res) => {
   try {
@@ -107,6 +109,106 @@ app.get('/attendance', async (req, res) => {
     });
   } catch (err) {
     console.error('Server error in GET /attendance:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+});
+
+/* ---------------- Profile APIs ---------------- */
+
+/* Get profile by email */
+app.get('/profile', async (req, res) => {
+  try {
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'email is required',
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('email', email)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Supabase profile fetch error:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.json({
+      success: true,
+      data,
+    });
+  } catch (err) {
+    console.error('Server error in GET /profile:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+});
+
+/* Create or update profile */
+app.post('/profile', async (req, res) => {
+  try {
+    const {
+      email,
+      first_name,
+      last_name,
+      phone_number,
+      billing_address,
+      mailing_address,
+    } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'email is required',
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert(
+        [
+          {
+            email,
+            first_name,
+            last_name,
+            phone_number,
+            billing_address,
+            mailing_address,
+            updated_at: new Date().toISOString(),
+          },
+        ],
+        { onConflict: 'email' }
+      )
+      .select();
+
+    if (error) {
+      console.error('Supabase profile upsert error:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile saved successfully',
+      data,
+    });
+  } catch (err) {
+    console.error('Server error in POST /profile:', err);
     return res.status(500).json({
       success: false,
       message: 'Internal server error',

@@ -7,6 +7,7 @@ import MailDetailScreen from './android/app/src/screens/MailDetailScreen';
 import MainTabs from './android/app/src/navigation/MainTabs';
 import { RootStackParamList } from './android/app/src/types/navigation';
 import { getSession } from './android/app/src/utils/session';
+import EditProfileScreen from './android/app/src/screens/EditProfileScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -64,6 +65,7 @@ const App: React.FC = () => {
           }
         />
         <Stack.Screen name="MailDetail" component={MailDetailScreen} />
+        <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
