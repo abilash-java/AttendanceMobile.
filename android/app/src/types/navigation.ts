@@ -5,4 +5,8 @@ export type RootStackParamList = {
     userName: string;
     userEmail?: string;
   };
+  AttendanceEntry: {
+    userName?: string;
+    userEmail?: string;
+  };
 };

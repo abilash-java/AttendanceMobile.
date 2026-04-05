@@ -12,7 +12,7 @@ import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
-const HomeScreen: React.FC<Props> = ({ route }) => {
+const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
   const { userName, userEmail } = route.params;
   const [selectedDate, setSelectedDate] = useState<number>(3);
 
@@ -155,7 +155,15 @@ const HomeScreen: React.FC<Props> = ({ route }) => {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.checkInButton}>
+        <TouchableOpacity
+          style={styles.checkInButton}
+          onPress={() =>
+            navigation.navigate('AttendanceEntry', {
+              userName,
+              userEmail,
+            })
+          }
+        >
           <View style={styles.checkIconWrap}>
             <Text style={styles.checkIcon}>→</Text>
           </View>
