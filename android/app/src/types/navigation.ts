@@ -16,6 +16,10 @@ export type RootStackParamList = {
     userEmail?: string;
     photo?: string;
   };
+  LeaveRequestScreen: {
+    userName?: string;
+    userEmail?: string;
+  };
 };
 
 export type MainTabParamList = {

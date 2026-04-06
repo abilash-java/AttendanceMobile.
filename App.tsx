@@ -10,6 +10,7 @@ import MailDetailScreen from './android/app/src/screens/MailDetailScreen';
 import MainTabs from './android/app/src/navigation/MainTabs';
 import { RootStackParamList } from './android/app/src/types/navigation';
 import EditProfileScreen from './android/app/src/screens/EditProfileScreen';
+import LeaveRequestScreen from './android/app/src/screens/LeaveRequestScreen';
 import {
   clearSession,
   getRemainingSessionTime,
@@ -105,38 +106,37 @@ const App: React.FC = () => {
   return (
     <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
-        initialRouteName={initialRoute}
-        screenOptions={{ headerShown: false }}
-      >
-        <Stack.Screen name="Splash" component={SplashScreen} />
-        <Stack.Screen name="Login">
-          {props => (
-            <LoginScreen
-              {...props}
-              onLoginSuccess={async params => {
-                setSessionParams(params);
-                await startSessionTimer();
-              }}
-            />
-          )}
-        </Stack.Screen>
-
-        <Stack.Screen
-          name="MainTabs"
-          component={MainTabs}
-          initialParams={
-            sessionParams || {
-              userName: '',
-              userEmail: '',
-              accessToken: '',
-              photo: '',
-            }
-          }
-        />
-
-        <Stack.Screen name="MailDetail" component={MailDetailScreen} />
-        <Stack.Screen name="EditProfile" component={EditProfileScreen} />
-      </Stack.Navigator>
+  initialRouteName={initialRoute}
+  screenOptions={{ headerShown: false }}
+>
+  <Stack.Screen name="Splash" component={SplashScreen} />
+  <Stack.Screen name="Login">
+    {props => (
+      <LoginScreen
+        {...props}
+        onLoginSuccess={async params => {
+          setSessionParams(params);
+          await startSessionTimer();
+        }}
+      />
+    )}
+  </Stack.Screen>
+  <Stack.Screen
+    name="MainTabs"
+    component={MainTabs}
+    initialParams={
+      sessionParams || {
+        userName: '',
+        userEmail: '',
+        accessToken: '',
+        photo: '',
+      }
+    }
+  />
+  <Stack.Screen name="MailDetail" component={MailDetailScreen} />
+  <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+  <Stack.Screen name="LeaveRequestScreen" component={LeaveRequestScreen} />
+</Stack.Navigator>
     </NavigationContainer>
   );
 };

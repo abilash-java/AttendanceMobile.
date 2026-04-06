@@ -1,228 +1,455 @@
 import React, { useMemo, useState } from 'react';
 import {
-    SafeAreaView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    StyleSheet,
-    Alert,
-    ScrollView,
-    Platform,
+  SafeAreaView,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  ScrollView,
+  Platform,
 } from 'react-native';
 import DateTimePicker, {
-    DateTimePickerEvent,
+  DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
+import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { MainTabParamList } from '../types/navigation';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { MainTabParamList, RootStackParamList } from '../types/navigation';
 import api from '../services/api';
 
-type Props = BottomTabScreenProps<MainTabParamList, 'AttendanceEntry'>;
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'AttendanceEntry'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
 const formatDate = (date: Date): string => {
-    const year = date.getFullYear();
-    const month = `${date.getMonth() + 1}`.padStart(2, '0');
-    const day = `${date.getDate()}`.padStart(2, '0');
-    return `${year}-${month}-${day}`;
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const formatTime = (date: Date): string => {
+  const hours = `${date.getHours()}`.padStart(2, '0');
+  const minutes = `${date.getMinutes()}`.padStart(2, '0');
+  return `${hours}:${minutes}`;
 };
 
 const AttendanceEntryScreen: React.FC<Props> = ({ route, navigation }) => {
-    const initialName = route.params?.userName || '';
-    const initialEmail = route.params?.userEmail || '';
+  const { userName, userEmail } = route.params || {};
 
-    const [employeeName, setEmployeeName] = useState(initialName);
-    const [employeeEmail, setEmployeeEmail] = useState(initialEmail);
-    const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-    const [hoursWorked, setHoursWorked] = useState('');
-    const [notes, setNotes] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [showDatePicker, setShowDatePicker] = useState(false);
+  const [attendanceDateObj, setAttendanceDateObj] = useState(new Date());
+  const [checkInObj, setCheckInObj] = useState(new Date());
+  const [checkOutObj, setCheckOutObj] = useState(new Date());
+  const [notes, setNotes] = useState('');
+  const [savingManual, setSavingManual] = useState(false);
 
-    const attendanceDate = useMemo(() => formatDate(selectedDate), [selectedDate]);
+  const [showAttendanceDatePicker, setShowAttendanceDatePicker] = useState(false);
+  const [showCheckInPicker, setShowCheckInPicker] = useState(false);
+  const [showCheckOutPicker, setShowCheckOutPicker] = useState(false);
 
-    const onDateChange = (event: DateTimePickerEvent, date?: Date): void => {
-        if (Platform.OS === 'android') {
-            setShowDatePicker(false);
-        }
+  const attendanceDate = useMemo(
+    () => formatDate(attendanceDateObj),
+    [attendanceDateObj]
+  );
+  const checkInTime = useMemo(() => formatTime(checkInObj), [checkInObj]);
+  const checkOutTime = useMemo(() => formatTime(checkOutObj), [checkOutObj]);
 
-        if (event.type === 'set' && date) {
-            setSelectedDate(date);
-        }
-    };
+  const combineDateAndTime = (dateObj: Date, timeObj: Date): string => {
+    const year = dateObj.getFullYear();
+    const month = dateObj.getMonth();
+    const day = dateObj.getDate();
+    const hours = timeObj.getHours();
+    const minutes = timeObj.getMinutes();
 
-    const openDatePicker = (): void => {
-        setShowDatePicker(true);
-    };
+    const combined = new Date(year, month, day, hours, minutes, 0);
+    return combined.toISOString();
+  };
 
-    const handleSubmit = async (): Promise<void> => {
-        if (!employeeName || !attendanceDate || !hoursWorked) {
-            Alert.alert('Validation', 'Please fill all required fields');
-            return;
-        }
+  const onAttendanceDateChange = (
+    event: DateTimePickerEvent,
+    selectedDate?: Date
+  ): void => {
+    if (Platform.OS === 'android') {
+      setShowAttendanceDatePicker(false);
+    }
+    if (event.type === 'set' && selectedDate) {
+      setAttendanceDateObj(selectedDate);
+    }
+  };
 
-        const parsedHours = Number(hoursWorked);
+  const onCheckInChange = (
+    event: DateTimePickerEvent,
+    selectedDate?: Date
+  ): void => {
+    if (Platform.OS === 'android') {
+      setShowCheckInPicker(false);
+    }
+    if (event.type === 'set' && selectedDate) {
+      setCheckInObj(selectedDate);
+    }
+  };
 
-        if (Number.isNaN(parsedHours) || parsedHours <= 0 || parsedHours > 24) {
-            Alert.alert('Validation', 'Please enter valid hours between 0 and 24');
-            return;
-        }
+  const onCheckOutChange = (
+    event: DateTimePickerEvent,
+    selectedDate?: Date
+  ): void => {
+    if (Platform.OS === 'android') {
+      setShowCheckOutPicker(false);
+    }
+    if (event.type === 'set' && selectedDate) {
+      setCheckOutObj(selectedDate);
+    }
+  };
 
-        try {
-            setLoading(true);
+  const handleSaveManualAttendance = async (): Promise<void> => {
+    if (!userName || !userEmail) {
+      Alert.alert('Error', 'User details are missing');
+      return;
+    }
 
-            const response = await api.post('/attendance', {
-                employee_name: employeeName,
-                employee_email: employeeEmail,
-                attendance_date: attendanceDate,
-                hours_worked: parsedHours,
-                notes,
-            });
+    const checkInIso = combineDateAndTime(attendanceDateObj, checkInObj);
+    const checkOutIso = combineDateAndTime(attendanceDateObj, checkOutObj);
 
-            if (response.data.success) {
-                Alert.alert('Success', 'Attendance submitted successfully');
-                navigation.navigate('Home', {
-                    userName: employeeName,
-                    userEmail: employeeEmail,
-                    accessToken: '',
-                    photo: route.params?.photo || '',
-                });
-            } else {
-                Alert.alert('Error', 'Failed to submit attendance');
-            }
-        } catch (error: any) {
-            Alert.alert(
-                'Error',
-                error?.response?.data?.message || 'Something went wrong'
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
+    if (new Date(checkOutIso) <= new Date(checkInIso)) {
+      Alert.alert('Validation', 'Check-out time must be later than check-in time');
+      return;
+    }
 
-    return (
-        <SafeAreaView style={styles.safeArea}>
-            <ScrollView contentContainerStyle={styles.container}>
-                <Text style={styles.title}>Attendance Entry</Text>
+    try {
+      setSavingManual(true);
 
-                <TextInput
-                    style={styles.input}
-                    placeholder="Employee Name *"
-                    value={employeeName}
-                    onChangeText={setEmployeeName}
-                />
+      const response = await api.post('/attendance/manual', {
+        employee_name: userName,
+        employee_email: userEmail,
+        attendance_date: attendanceDate,
+        check_in_time: checkInIso,
+        check_out_time: checkOutIso,
+        notes,
+      });
 
-                <TextInput
-                    style={styles.input}
-                    placeholder="Employee Email"
-                    value={employeeEmail}
-                    onChangeText={setEmployeeEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                />
+      if (response.data?.success) {
+        Alert.alert('Success', 'Manual attendance saved successfully');
+        setNotes('');
+      } else {
+        Alert.alert('Error', 'Failed to save manual attendance');
+      }
+    } catch (error: any) {
+      Alert.alert(
+        'Error',
+        error?.response?.data?.message || 'Failed to save manual attendance'
+      );
+    } finally {
+      setSavingManual(false);
+    }
+  };
 
-                <Text style={styles.label}>Attendance Date *</Text>
-                <TouchableOpacity style={styles.dateInput} onPress={openDatePicker}>
-                    <Text style={styles.dateInputText}>{attendanceDate}</Text>
-                </TouchableOpacity>
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.container}
+      >
+        <Text style={styles.screenTitle}>Attendance</Text>
+        <Text style={styles.screenSubTitle}>
+          Manage manual attendance and leave requests
+        </Text>
 
-                {showDatePicker && (
-                    <DateTimePicker
-                        value={selectedDate}
-                        mode="date"
-                        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                        onChange={onDateChange}
-                    />
-                )}
+        <View style={styles.manualCard}>
+          <View style={styles.cardHeaderRow}>
+            <View>
+              <Text style={styles.cardTitle}>Manual Attendance</Text>
+              <Text style={styles.cardSubTitle}>
+                Add attendance manually with date and timings
+              </Text>
+            </View>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>Entry</Text>
+            </View>
+          </View>
 
-                <TextInput
-                    style={styles.input}
-                    placeholder="Hours Worked *"
-                    value={hoursWorked}
-                    onChangeText={setHoursWorked}
-                    keyboardType="numeric"
-                />
+          <View style={styles.row}>
+            <View style={styles.halfBlock}>
+              <Text style={styles.label}>Attendance Date</Text>
+              <TouchableOpacity
+                style={styles.inputButton}
+                onPress={() => setShowAttendanceDatePicker(true)}
+              >
+                <Text style={styles.inputButtonText}>{attendanceDate}</Text>
+              </TouchableOpacity>
+            </View>
 
-                <TextInput
-                    style={[styles.input, styles.notesInput]}
-                    placeholder="Notes"
-                    value={notes}
-                    onChangeText={setNotes}
-                    multiline
-                />
+            <View style={styles.halfBlock}>
+              <Text style={styles.label}>Check In</Text>
+              <TouchableOpacity
+                style={styles.inputButton}
+                onPress={() => setShowCheckInPicker(true)}
+              >
+                <Text style={styles.inputButtonText}>{checkInTime}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-                <TouchableOpacity
-                    style={styles.submitButton}
-                    onPress={handleSubmit}
-                    disabled={loading}
-                >
-                    <Text style={styles.submitButtonText}>
-                        {loading ? 'Submitting...' : 'Submit Attendance'}
-                    </Text>
-                </TouchableOpacity>
-            </ScrollView>
-        </SafeAreaView>
-    );
+          <View style={styles.row}>
+            <View style={styles.halfBlock}>
+              <Text style={styles.label}>Check Out</Text>
+              <TouchableOpacity
+                style={styles.inputButton}
+                onPress={() => setShowCheckOutPicker(true)}
+              >
+                <Text style={styles.inputButtonText}>{checkOutTime}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.halfBlock}>
+              <Text style={styles.label}>Status</Text>
+              <View style={styles.infoBox}>
+                <Text style={styles.infoText}>Completed</Text>
+              </View>
+            </View>
+          </View>
+
+          <Text style={styles.label}>Notes</Text>
+          <TextInput
+            style={styles.notesInput}
+            placeholder="Enter notes for this attendance"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+          />
+
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={handleSaveManualAttendance}
+            disabled={savingManual}
+          >
+            <Text style={styles.primaryButtonText}>
+              {savingManual ? 'Saving...' : 'Save Manual Attendance'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={styles.leaveCard}
+          onPress={() =>
+            navigation.navigate('LeaveRequestScreen', {
+              userName,
+              userEmail,
+            })
+          }
+        >
+          <View style={styles.leaveIconWrap}>
+            <Text style={styles.leaveIcon}>✈️</Text>
+          </View>
+
+          <View style={styles.leaveContent}>
+            <Text style={styles.leaveTitle}>Leave Request</Text>
+            <Text style={styles.leaveSubTitle}>
+              Create a new leave request and track approval status
+            </Text>
+          </View>
+
+          <Text style={styles.arrow}>›</Text>
+        </TouchableOpacity>
+
+        {showAttendanceDatePicker && (
+          <DateTimePicker
+            value={attendanceDateObj}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onAttendanceDateChange}
+          />
+        )}
+
+        {showCheckInPicker && (
+          <DateTimePicker
+            value={checkInObj}
+            mode="time"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onCheckInChange}
+          />
+        )}
+
+        {showCheckOutPicker && (
+          <DateTimePicker
+            value={checkOutObj}
+            mode="time"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onCheckOutChange}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
 };
 
 export default AttendanceEntryScreen;
 
 const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: '#F4F7FB',
-    },
-    container: {
-        padding: 20,
-    },
-    title: {
-        fontSize: 26,
-        fontWeight: '700',
-        color: '#1C2B4A',
-        marginBottom: 20,
-    },
-    label: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: '#243B6B',
-        marginBottom: 8,
-    },
-    input: {
-        borderWidth: 1,
-        borderColor: '#D6DEEB',
-        borderRadius: 12,
-        backgroundColor: '#FFFFFF',
-        paddingHorizontal: 14,
-        paddingVertical: 14,
-        fontSize: 15,
-        color: '#111827',
-        marginBottom: 15,
-    },
-    dateInput: {
-        borderWidth: 1,
-        borderColor: '#D6DEEB',
-        borderRadius: 12,
-        backgroundColor: '#FFFFFF',
-        paddingHorizontal: 14,
-        paddingVertical: 16,
-        marginBottom: 15,
-    },
-    dateInputText: {
-        fontSize: 15,
-        color: '#111827',
-    },
-    notesInput: {
-        height: 100,
-        textAlignVertical: 'top',
-    },
-    submitButton: {
-        backgroundColor: '#0A2A66',
-        paddingVertical: 15,
-        borderRadius: 12,
-        alignItems: 'center',
-        marginTop: 10,
-    },
-    submitButtonText: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontWeight: '700',
-    },
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#F5F7FB',
+  },
+  container: {
+    padding: 18,
+    paddingBottom: 32,
+  },
+  screenTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#111827',
+  },
+  screenSubTitle: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 6,
+    marginBottom: 18,
+  },
+  manualCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 18,
+    marginBottom: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  cardTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  cardSubTitle: {
+    fontSize: 13,
+    color: '#6B7280',
+    marginTop: 4,
+    maxWidth: 240,
+  },
+  badge: {
+    backgroundColor: '#EEF2FF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+  },
+  badgeText: {
+    color: '#4F46E5',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  halfBlock: {
+    width: '48%',
+    marginBottom: 14,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  inputButton: {
+    borderWidth: 1,
+    borderColor: '#D6DEEB',
+    borderRadius: 14,
+    backgroundColor: '#F9FBFF',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  inputButtonText: {
+    fontSize: 15,
+    color: '#111827',
+    fontWeight: '500',
+  },
+  infoBox: {
+    borderWidth: 1,
+    borderColor: '#D6DEEB',
+    borderRadius: 14,
+    backgroundColor: '#F3FDF7',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  infoText: {
+    fontSize: 15,
+    color: '#15803D',
+    fontWeight: '700',
+  },
+  notesInput: {
+    borderWidth: 1,
+    borderColor: '#D6DEEB',
+    borderRadius: 14,
+    backgroundColor: '#F9FBFF',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    minHeight: 90,
+    textAlignVertical: 'top',
+    fontSize: 15,
+    color: '#111827',
+    marginBottom: 16,
+  },
+  primaryButton: {
+    backgroundColor: '#4F46E5',
+    borderRadius: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  leaveCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  leaveIconWrap: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: '#EEF2FF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  leaveIcon: {
+    fontSize: 22,
+  },
+  leaveContent: {
+    flex: 1,
+  },
+  leaveTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  leaveSubTitle: {
+    fontSize: 13,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  arrow: {
+    fontSize: 30,
+    color: '#9CA3AF',
+    marginLeft: 10,
+  },
 });

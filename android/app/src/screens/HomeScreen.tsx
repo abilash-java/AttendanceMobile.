@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   SafeAreaView,
   View,
@@ -7,92 +7,185 @@ import {
   TouchableOpacity,
   ScrollView,
   Image,
-  Animated,
-  PanResponder,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
-import LottieView from 'lottie-react-native';
-import homeAnimation from '../assets/lottie/Home.json';
-import profileAnimation from '../assets/lottie/User.json';
-import mailAnimation from '../assets/lottie/Mail.json';
-import scheduleAnimation from '../assets/lottie/Scheduled Animation.json';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../types/navigation';
+import api from '../services/api';
 
-type Props = NativeStackScreenProps<MainTabParamList, 'Home'>;
+type Props = BottomTabScreenProps<MainTabParamList, 'Home'>;
 
-const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
+type DashboardRecord = {
+  id: number;
+  employee_name: string;
+  employee_email: string;
+  attendance_date: string;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
+  total_hours?: number | null;
+  status?: string | null;
+};
+
+type DashboardData = {
+  todayRecord: DashboardRecord | null;
+  totalWorkingDays: number;
+  actualPresentDays: number;
+  recentActivity: DashboardRecord[];
+  dateTabs: { date: string }[];
+};
+
+const HomeScreen: React.FC<Props> = ({ route }) => {
   const { userName, userEmail, photo } = route.params;
-  const [selectedDate, setSelectedDate] = useState<number>(3);
 
-  const dateList = [
-    { day: '01', week: 'Mon' },
-    { day: '02', week: 'Tue' },
-    { day: '03', week: 'Wed' },
-    { day: '04', week: 'Thu' },
-    { day: '05', week: 'Fri' },
-  ];
+  const [loading, setLoading] = useState(false);
+  const [checkingIn, setCheckingIn] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
 
-  const firstLetter = userName ? userName.charAt(0).toUpperCase() : 'U';
+  const loadDashboard = async (): Promise<void> => {
+    if (!userEmail) return;
 
-  const swipeX = useRef(new Animated.Value(0)).current;
-  const maxSwipe = 220;
+    try {
+      setLoading(true);
 
-  const completeCheckIn = () => {
-    navigation.navigate('AttendanceEntry', {
-      userName,
-      userEmail,
-      photo,
+      const response = await api.get('/attendance/dashboard', {
+        params: { email: userEmail },
+      });
+
+      if (response.data?.success) {
+        setDashboard(response.data.data);
+      } else {
+        Alert.alert('Error', 'Failed to load dashboard');
+      }
+    } catch (error: any) {
+      console.log('Dashboard error:', error?.response?.data || error?.message);
+      Alert.alert(
+        'Error',
+        error?.response?.data?.message || 'Failed to load dashboard'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboard();
+    }, [userEmail])
+  );
+
+  const handleCheckIn = async (): Promise<void> => {
+    if (!userEmail || checkingIn) return;
+
+    try {
+      setCheckingIn(true);
+
+      const response = await api.post('/attendance/checkin', {
+        employee_name: userName,
+        employee_email: userEmail,
+      });
+
+      if (response.data?.success) {
+        Alert.alert('Success', 'Check-in time logged successfully');
+        await loadDashboard();
+      } else {
+        Alert.alert('Error', 'Check-in failed');
+      }
+    } catch (error: any) {
+      console.log('Check-in error:', error?.response?.data || error?.message);
+      Alert.alert(
+        'Error',
+        error?.response?.data?.message || 'Check-in failed'
+      );
+    } finally {
+      setCheckingIn(false);
+    }
+  };
+
+  const handleCheckOut = async (): Promise<void> => {
+    if (!userEmail || checkingOut) return;
+
+    try {
+      setCheckingOut(true);
+
+      const response = await api.post('/attendance/checkout', {
+        employee_email: userEmail,
+      });
+
+      if (response.data?.success) {
+        Alert.alert('Success', 'Check-out time logged successfully');
+        await loadDashboard();
+      } else {
+        Alert.alert('Error', 'Check-out failed');
+      }
+    } catch (error: any) {
+      console.log('Check-out error:', error?.response?.data || error?.message);
+      Alert.alert(
+        'Error',
+        error?.response?.data?.message || 'Check-out failed'
+      );
+    } finally {
+      setCheckingOut(false);
+    }
+  };
+
+  const formatTime = (value?: string | null) => {
+    if (!value) return 'Pending';
+    return new Date(value).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
     });
   };
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, gestureState) => {
-        return Math.abs(gestureState.dx) > 10;
-      },
-      onPanResponderMove: (_, gestureState) => {
-        if (gestureState.dx > 0 && gestureState.dx <= maxSwipe) {
-          swipeX.setValue(gestureState.dx);
-        }
-      },
-      onPanResponderRelease: (_, gestureState) => {
-        if (gestureState.dx > maxSwipe - 40) {
-          Animated.timing(swipeX, {
-            toValue: maxSwipe,
-            duration: 150,
-            useNativeDriver: false,
-          }).start(() => {
-            swipeX.setValue(0);
-            completeCheckIn();
-          });
-        } else {
-          Animated.spring(swipeX, {
-            toValue: 0,
-            useNativeDriver: false,
-          }).start();
-        }
-      },
-    })
-  ).current;
+  const formatDateLabel = (value: string) => {
+    const date = new Date(value);
+    return {
+      day: date.getDate().toString().padStart(2, '0'),
+      week: date.toLocaleDateString('en-US', { weekday: 'short' }),
+    };
+  };
+
+  const firstLetter = userName ? userName.charAt(0).toUpperCase() : 'U';
+  const todayRecord = dashboard?.todayRecord;
+  const dateTabs = dashboard?.dateTabs || [];
+  const recentActivity = dashboard?.recentActivity || [];
+
+  const canCheckIn = !todayRecord?.check_in_time;
+  const canCheckOut =
+    !!todayRecord?.check_in_time && !todayRecord?.check_out_time;
+
+  if (loading && !dashboard) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loaderWrap}>
+          <ActivityIndicator size="large" color="#2563EB" />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.container}>
+      <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         <View style={styles.header}>
           <View style={styles.profileSection}>
             {photo ? (
               <Image source={{ uri: photo }} style={styles.avatarImage} />
             ) : (
-              <View style={styles.avatar}>
+              <View style={styles.avatarFallback}>
                 <Text style={styles.avatarText}>{firstLetter}</Text>
               </View>
             )}
 
             <View>
               <Text style={styles.userName}>{userName}</Text>
-              <Text style={styles.userRole}>
-                {userEmail ? userEmail : 'Employee'}
-              </Text>
+              <Text style={styles.userEmail}>{userEmail || 'Employee'}</Text>
             </View>
           </View>
 
@@ -106,23 +199,22 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.dateTabsContainer}
         >
-          {dateList.map((item, index) => {
-            const active = selectedDate === index;
-            return (
-              <TouchableOpacity
-                key={index}
-                style={[styles.dateCard, active && styles.activeDateCard]}
-                onPress={() => setSelectedDate(index)}
-              >
-                <Text style={[styles.dateDay, active && styles.activeDateText]}>
-                  {item.day}
-                </Text>
-                <Text style={[styles.dateWeek, active && styles.activeDateText]}>
-                  {item.week}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+          {dateTabs.length > 0 ? (
+            dateTabs.map((item, index) => {
+              const label = formatDateLabel(item.date);
+              return (
+                <View key={index} style={styles.dateCard}>
+                  <Text style={styles.dateDay}>{label.day}</Text>
+                  <Text style={styles.dateWeek}>{label.week}</Text>
+                </View>
+              );
+            })
+          ) : (
+            <View style={styles.dateCard}>
+              <Text style={styles.dateDay}>--</Text>
+              <Text style={styles.dateWeek}>No Data</Text>
+            </View>
+          )}
         </ScrollView>
 
         <Text style={styles.sectionTitle}>Today Attendance</Text>
@@ -133,8 +225,12 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.iconText}>↗</Text>
             </View>
             <Text style={styles.cardTitle}>Check In</Text>
-            <Text style={styles.cardMainValue}>10:20 AM</Text>
-            <Text style={styles.cardSubValue}>Late by 20 mins</Text>
+            <Text style={styles.cardValue}>
+              {formatTime(todayRecord?.check_in_time)}
+            </Text>
+            <Text style={styles.cardSubText}>
+              {todayRecord?.check_in_time ? 'Logged' : 'Pending'}
+            </Text>
           </View>
 
           <View style={styles.infoCard}>
@@ -142,8 +238,14 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.iconText}>↙</Text>
             </View>
             <Text style={styles.cardTitle}>Check Out</Text>
-            <Text style={styles.cardMainValue}>5:30 PM</Text>
-            <Text style={styles.cardSubValue}>On time</Text>
+            <Text style={styles.cardValue}>
+              {formatTime(todayRecord?.check_out_time)}
+            </Text>
+            <Text style={styles.cardSubText}>
+              {todayRecord?.check_out_time
+                ? `${todayRecord?.total_hours || 0} hrs`
+                : 'Pending'}
+            </Text>
           </View>
         </View>
 
@@ -153,8 +255,10 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.iconText}>📅</Text>
             </View>
             <Text style={styles.cardTitle}>Total Working Days</Text>
-            <Text style={styles.bigNumber}>28</Text>
-            <Text style={styles.cardSubValue}>Days</Text>
+            <Text style={styles.bigNumber}>
+              {dashboard?.totalWorkingDays || 0}
+            </Text>
+            <Text style={styles.cardSubText}>Days</Text>
           </View>
 
           <View style={styles.infoCard}>
@@ -162,67 +266,77 @@ const HomeScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.iconText}>🗓</Text>
             </View>
             <Text style={styles.cardTitle}>Actual Present Days</Text>
-            <Text style={styles.bigNumber}>22</Text>
-            <Text style={styles.cardSubValue}>Days</Text>
+            <Text style={styles.bigNumber}>
+              {dashboard?.actualPresentDays || 0}
+            </Text>
+            <Text style={styles.cardSubText}>Days</Text>
           </View>
         </View>
 
-        <View style={styles.activityHeader}>
-          <Text style={styles.sectionTitle}>Your Activity</Text>
-          <TouchableOpacity>
-            <Text style={styles.viewAll}>View All</Text>
-          </TouchableOpacity>
-        </View>
+        <Text style={styles.sectionTitle}>Your Activity</Text>
 
-        <View style={styles.activityCard}>
-          <View style={styles.activityLeft}>
-            <View style={styles.iconBoxSmall}>
-              <Text style={styles.iconText}>↗</Text>
+        {recentActivity.length > 0 ? (
+          recentActivity.map(item => (
+            <View key={item.id} style={styles.activityCard}>
+              <View style={styles.activityLeft}>
+                <View style={styles.activityIconBox}>
+                  <Text style={styles.iconText}>↗</Text>
+                </View>
+                <View>
+                  <Text style={styles.activityTitle}>
+                    {item.status || 'Pending'}
+                  </Text>
+                  <Text style={styles.activityDate}>{item.attendance_date}</Text>
+                </View>
+              </View>
+
+              <View style={styles.activityRight}>
+                <Text style={styles.activityTime}>
+                  {formatTime(item.check_in_time)}
+                </Text>
+                <Text style={styles.activitySub}>
+                  {item.check_out_time
+                    ? `Out: ${formatTime(item.check_out_time)}`
+                    : 'Pending'}
+                </Text>
+              </View>
             </View>
-            <View>
-              <Text style={styles.activityTitle}>Check In</Text>
-              <Text style={styles.activityDate}>26/06/2025</Text>
-            </View>
+          ))
+        ) : (
+          <View style={styles.activityCard}>
+            <Text style={styles.activityDate}>No activity yet</Text>
           </View>
+        )}
 
-          <View style={styles.activityRight}>
-            <Text style={styles.activityTime}>8:20 AM</Text>
-            <Text style={styles.activityStatusLate}>Late 20 mins</Text>
-          </View>
-        </View>
+{canCheckIn && (
+  <TouchableOpacity
+    style={[styles.actionButton, styles.checkInButton]}
+    onPress={handleCheckIn}
+    disabled={checkingIn}
+  >
+    <Text style={styles.actionButtonText}>
+      {checkingIn ? 'Checking In...' : 'Check In'}
+    </Text>
+  </TouchableOpacity>
+)}
 
-        <View style={styles.activityCard}>
-          <View style={styles.activityLeft}>
-            <View style={styles.iconBoxSmall}>
-              <Text style={styles.iconText}>↙</Text>
-            </View>
-            <View>
-              <Text style={styles.activityTitle}>Check Out</Text>
-              <Text style={styles.activityDate}>26/06/2025</Text>
-            </View>
-          </View>
+{canCheckOut && (
+  <TouchableOpacity
+    style={[styles.actionButton, styles.checkOutButton]}
+    onPress={handleCheckOut}
+    disabled={checkingOut}
+  >
+    <Text style={styles.actionButtonText}>
+      {checkingOut ? 'Checking Out...' : 'Check Out'}
+    </Text>
+  </TouchableOpacity>
+)}
 
-          <View style={styles.activityRight}>
-            <Text style={styles.activityTime}>5:20 PM</Text>
-            <Text style={styles.activityStatusOnTime}>On time</Text>
-          </View>
-        </View>
-
-        <View style={styles.checkInButton}>
-          <Text style={styles.checkInButtonText}>Swipe to Check In</Text>
-
-          <Animated.View
-            style={[
-              styles.swipeThumb,
-              {
-                transform: [{ translateX: swipeX }],
-              },
-            ]}
-            {...panResponder.panHandlers}
-          >
-            <Text style={styles.checkIcon}>→</Text>
-          </Animated.View>
-        </View>
+{!canCheckIn && !canCheckOut && todayRecord?.check_out_time && (
+  <View style={styles.completedBox}>
+    <Text style={styles.completedText}>Today attendance completed</Text>
+  </View>
+)}
       </ScrollView>
     </SafeAreaView>
   );
@@ -233,14 +347,22 @@ export default HomeScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#F4F6F8',
+  },
+  loaderWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   container: {
     flex: 1,
+  },
+  scrollContent: {
     paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   header: {
-    marginTop: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -249,19 +371,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  avatar: {
+  avatarImage: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginRight: 12,
+  },
+  avatarFallback: {
     width: 52,
     height: 52,
     borderRadius: 26,
     backgroundColor: '#0A2A66',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
-  },
-  avatarImage: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
     marginRight: 12,
   },
   avatarText: {
@@ -272,11 +394,11 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#202124',
+    color: '#1F2937',
   },
-  userRole: {
+  userEmail: {
     fontSize: 13,
-    color: '#7A7A7A',
+    color: '#6B7280',
     marginTop: 2,
     maxWidth: 220,
   },
@@ -284,11 +406,11 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#DADCE0',
+    borderColor: '#E5E7EB',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
   },
   notificationText: {
     fontSize: 18,
@@ -297,54 +419,47 @@ const styles = StyleSheet.create({
     paddingVertical: 22,
   },
   dateCard: {
-    width: 78,
-    height: 82,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E3E5E8',
+    width: 82,
+    height: 84,
+    borderRadius: 16,
     backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
-  activeDateCard: {
-    backgroundColor: '#3D82F6',
-    borderColor: '#3D82F6',
-  },
   dateDay: {
     fontSize: 24,
-    fontWeight: '600',
-    color: '#444',
+    fontWeight: '700',
+    color: '#111827',
   },
   dateWeek: {
-    fontSize: 18,
-    color: '#666',
+    fontSize: 14,
+    color: '#6B7280',
     marginTop: 4,
   },
-  activeDateText: {
-    color: '#FFFFFF',
-  },
   sectionTitle: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#222',
-    marginBottom: 18,
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 18,
+    marginBottom: 16,
   },
   infoCard: {
     width: '48%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    borderRadius: 20,
     padding: 18,
   },
   iconBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     backgroundColor: '#EAF2FF',
     justifyContent: 'center',
     alignItems: 'center',
@@ -352,47 +467,36 @@ const styles = StyleSheet.create({
   },
   iconText: {
     fontSize: 22,
-    color: '#3D82F6',
+    color: '#3B82F6',
     fontWeight: '700',
   },
   cardTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
-    color: '#2D2D2D',
-    marginBottom: 14,
-  },
-  cardMainValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#111',
+    color: '#374151',
     marginBottom: 10,
   },
-  cardSubValue: {
-    fontSize: 16,
-    color: '#666',
-  },
-  bigNumber: {
-    fontSize: 38,
+  cardValue: {
+    fontSize: 24,
     fontWeight: '800',
-    color: '#111',
+    color: '#111827',
     marginBottom: 6,
   },
-  activityHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 6,
+  cardSubText: {
+    fontSize: 15,
+    color: '#6B7280',
   },
-  viewAll: {
-    fontSize: 16,
-    color: '#3D82F6',
-    fontWeight: '600',
+  bigNumber: {
+    fontSize: 42,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 4,
   },
   activityCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     padding: 16,
-    marginBottom: 14,
+    marginBottom: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -401,7 +505,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  iconBoxSmall: {
+  activityIconBox: {
     width: 42,
     height: 42,
     borderRadius: 12,
@@ -411,110 +515,57 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   activityTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#1F1F1F',
+    color: '#111827',
   },
   activityDate: {
-    fontSize: 15,
-    color: '#A0A0A0',
+    fontSize: 14,
+    color: '#9CA3AF',
     marginTop: 4,
   },
   activityRight: {
     alignItems: 'flex-end',
   },
   activityTime: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#1F1F1F',
+    color: '#111827',
   },
-  activityStatusLate: {
+  activitySub: {
     marginTop: 4,
-    fontSize: 15,
-    color: '#A0A0A0',
+    fontSize: 14,
+    color: '#9CA3AF',
   },
-  activityStatusOnTime: {
-    marginTop: 4,
-    fontSize: 15,
-    color: '#A0A0A0',
+  actionButton: {
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 18,
   },
   checkInButton: {
-    marginTop: 8,
-    marginBottom: 26,
-    backgroundColor: '#3D82F6',
-    borderRadius: 16,
-    height: 72,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    position: 'relative',
-    overflow: 'hidden',
+    backgroundColor: '#2563EB',
   },
-  checkInButtonText: {
+  checkOutButton: {
+    backgroundColor: '#10B981',
+  },
+  actionButtonText: {
     color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  swipeThumb: {
-    position: 'absolute',
-    left: 10,
-    top: 10,
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checkIcon: {
-    fontSize: 30,
-    color: '#3D82F6',
+    fontSize: 18,
     fontWeight: '700',
   },
-  bottomNav: {
-    height: 90,
-    backgroundColor: '#FFFFFF',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  completedBox: {
+    backgroundColor: '#E8F7EE',
+    borderRadius: 16,
+    paddingVertical: 18,
     alignItems: 'center',
-    paddingHorizontal: 16,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 8,
+    marginTop: 8,
+    marginBottom: 18,
   },
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 70,
-  },
-  navIconWrap: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  lottieIcon: {
-    width: 28,
-    height: 28,
-  },
-  activeTabLabel: {
-    fontSize: 12,
-    color: '#3D82F6',
+  completedText: {
+    color: '#10B981',
+    fontSize: 17,
     fontWeight: '700',
-    textAlign: 'center',
-    minHeight: 16,
-  },
-  tabLabel: {
-    fontSize: 12,
-    color: '#6B7280',
-    fontWeight: '600',
-    textAlign: 'center',
-    minHeight: 16,
   },
 });
