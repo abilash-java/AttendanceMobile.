@@ -18,7 +18,9 @@ import { RootStackParamList } from '../types/navigation';
 import { saveSession } from '../utils/session';
 import radcomLogoSvg from '../assets/radcomLogoSvg';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'Login'> & {
+  onLoginSuccess?: (params: RootStackParamList['MainTabs']) => void | Promise<void>;
+};
 
 GoogleSignin.configure({
   webClientId:
@@ -26,7 +28,7 @@ GoogleSignin.configure({
   scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
 });
 
-const LoginScreen: React.FC<Props> = ({ navigation }) => {
+const LoginScreen: React.FC<Props> = ({ navigation, onLoginSuccess }) => {
   const handleGoogleLogin = async (): Promise<void> => {
     try {
       await GoogleSignin.hasPlayServices();
@@ -38,34 +40,39 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
       const photo = userInfo?.data?.user?.photo ?? '';
       const accessToken = tokens.accessToken;
 
-      await saveSession({
+      const sessionData = {
         userName,
         userEmail,
         accessToken,
         photo,
-      });
+      };
 
-      navigation.replace('MainTabs', {
-        userName,
-        userEmail,
-        accessToken,
-        photo,
-      });
+      await saveSession(sessionData);
+
+      if (onLoginSuccess) {
+        await onLoginSuccess(sessionData);
+      }
+
+      navigation.replace('MainTabs', sessionData);
     } catch (error: any) {
-      console.log('Google Sign-In Error:', error);
+      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+        Alert.alert('Cancelled', 'Google sign in was cancelled');
+      } else if (error.code === statusCodes.IN_PROGRESS) {
+        Alert.alert('Please wait', 'Sign in is already in progress');
+      } else {
+        Alert.alert('Error', error?.message || 'Google sign in failed');
+      }
     }
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor="#0A2A66" />
-
       <View style={styles.container}>
         <View style={styles.topSection}>
           <View style={styles.logoBox}>
             <SvgXml xml={radcomLogoSvg} width={150} height={60} />
           </View>
-
           <Text style={styles.companyName}>Radcom Software Services</Text>
           <Text style={styles.tagline}>Attendance Management Portal</Text>
         </View>
@@ -135,6 +142,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 8,
   },
+  logoText: { fontSize: 32, fontWeight: '700', color: '#0A2A66' },
   companyName: {
     fontSize: 22,
     fontWeight: '700',

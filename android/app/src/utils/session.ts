@@ -42,3 +42,16 @@ export const getSession = async (): Promise<StoredSession | null> => {
 export const clearSession = async (): Promise<void> => {
   await AsyncStorage.removeItem(SESSION_KEY);
 };
+
+export const getRemainingSessionTime = async (): Promise<number> => {
+  const raw = await AsyncStorage.getItem(SESSION_KEY);
+
+  if (!raw) {
+    return 0;
+  }
+
+  const parsed: StoredSession = JSON.parse(raw);
+  const remaining = parsed.expiresAt - Date.now();
+
+  return remaining > 0 ? remaining : 0;
+};
