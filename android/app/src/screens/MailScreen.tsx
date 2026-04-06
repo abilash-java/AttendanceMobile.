@@ -64,7 +64,7 @@ const MailScreen: React.FC<Props> = ({ route, navigation }) => {
             setLoading(true);
 
             const listResponse = await fetch(
-                'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10',
+                'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50',
                 {
                     headers: {
                         Authorization: `Bearer ${accessToken}`,

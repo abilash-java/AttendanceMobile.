@@ -117,3 +117,16 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+task printNodePath {
+    doLast {
+        try {
+            def proc = "which node".execute()
+            proc.waitFor()
+            println "NODE_PATH_WHICH: " + proc.in.text.trim()
+        } catch (Exception e) {
+            println "NODE_PATH_WHICH_FAILED: " + e.message
+        }
+        println "PATH_ENV: " + System.getenv("PATH")
+    }
+}
