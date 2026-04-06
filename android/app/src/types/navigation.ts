@@ -20,6 +20,10 @@ export type RootStackParamList = {
     userName?: string;
     userEmail?: string;
   };
+  ManualAttendanceScreen: {
+    userName?: string;
+    userEmail?: string;
+  };
 };
 
 export type MainTabParamList = {

@@ -11,6 +11,7 @@ import MainTabs from './android/app/src/navigation/MainTabs';
 import { RootStackParamList } from './android/app/src/types/navigation';
 import EditProfileScreen from './android/app/src/screens/EditProfileScreen';
 import LeaveRequestScreen from './android/app/src/screens/LeaveRequestScreen';
+import ManualAttendanceScreen from './android/app/src/screens/ManualAttendanceScreen';
 import {
   clearSession,
   getRemainingSessionTime,
@@ -136,6 +137,7 @@ const App: React.FC = () => {
   <Stack.Screen name="MailDetail" component={MailDetailScreen} />
   <Stack.Screen name="EditProfile" component={EditProfileScreen} />
   <Stack.Screen name="LeaveRequestScreen" component={LeaveRequestScreen} />
+  <Stack.Screen name="ManualAttendanceScreen" component={ManualAttendanceScreen} />
 </Stack.Navigator>
     </NavigationContainer>
   );

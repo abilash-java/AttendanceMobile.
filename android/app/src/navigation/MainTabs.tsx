@@ -1,15 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import LottieView from 'lottie-react-native';
-import homeAnimation from '../assets/lottie/Home.json';
-import mailAnimation from '../assets/lottie/Mail.json';
-import scheduleAnimation from '../assets/lottie/Scheduled Animation.json';
-import profileAnimation from '../assets/lottie/User.json';
-import ProfileScreen from '../screens/ProfileScreen';
+import Svg, { Path, Rect, Circle } from 'react-native-svg';
+
 import HomeScreen from '../screens/HomeScreen';
 import MailScreen from '../screens/MailScreen';
 import AttendanceEntryScreen from '../screens/AttendanceEntryScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 
 import { MainTabParamList, RootStackParamList } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
@@ -20,18 +17,108 @@ type Props = {
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+const HomeIcon = ({ focused }: { focused: boolean }) => {
+  const color = focused ? '#4F46E5' : '#94A3B8';
+
+  return (
+    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 10.5L12 4L20 10.5V19A1.5 1.5 0 0 1 18.5 20.5H5.5A1.5 1.5 0 0 1 4 19V10.5Z"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M9.5 20.5V14.5H14.5V20.5"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};
+
+const MailIcon = ({ focused }: { focused: boolean }) => {
+  const color = focused ? '#4F46E5' : '#94A3B8';
+
+  return (
+    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
+      <Rect
+        x="3"
+        y="5"
+        width="18"
+        height="14"
+        rx="2.5"
+        stroke={color}
+        strokeWidth="1.8"
+      />
+      <Path
+        d="M4.5 7L12 12.5L19.5 7"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};
+
+const AttendanceIcon = ({ focused }: { focused: boolean }) => {
+  const color = focused ? '#4F46E5' : '#94A3B8';
+
+  return (
+    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
+      <Rect
+        x="3"
+        y="4"
+        width="18"
+        height="17"
+        rx="3"
+        stroke={color}
+        strokeWidth="1.8"
+      />
+      <Path d="M8 2V6" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+      <Path d="M16 2V6" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+      <Path d="M3 9H21" stroke={color} strokeWidth="1.8" />
+      <Path
+        d="M8.5 14L10.5 16L15.5 11"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};
+
+const ProfileIcon = ({ focused }: { focused: boolean }) => {
+  const color = focused ? '#4F46E5' : '#94A3B8';
+
+  return (
+    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="8" r="4" stroke={color} strokeWidth="1.8" />
+      <Path
+        d="M5 19C6.5 15.8 9 14.5 12 14.5C15 14.5 17.5 15.8 19 19"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+};
+
 const TabIcon = ({
-  source,
   label,
   focused,
+  children,
 }: {
-  source: any;
   label: string;
   focused: boolean;
+  children: React.ReactNode;
 }) => (
   <View style={styles.tabItem}>
-    <View style={styles.iconWrap}>
-      <LottieView source={source} autoPlay loop style={styles.lottieIcon} />
+    <View style={[styles.iconWrap, focused && styles.iconWrapFocused]}>
+      {children}
     </View>
     <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>
       {label}
@@ -56,7 +143,9 @@ const MainTabs: React.FC<Props> = ({ route }) => {
         initialParams={{ userName, userEmail, accessToken, photo }}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon source={homeAnimation} label="Home" focused={focused} />
+            <TabIcon label="Home" focused={focused}>
+              <HomeIcon focused={focused} />
+            </TabIcon>
           ),
         }}
       />
@@ -67,7 +156,9 @@ const MainTabs: React.FC<Props> = ({ route }) => {
         initialParams={{ accessToken, userName, userEmail, photo }}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon source={mailAnimation} label="Mail" focused={focused} />
+            <TabIcon label="Mail" focused={focused}>
+              <MailIcon focused={focused} />
+            </TabIcon>
           ),
         }}
       />
@@ -78,11 +169,9 @@ const MainTabs: React.FC<Props> = ({ route }) => {
         initialParams={{ userName, userEmail, photo }}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon
-              source={scheduleAnimation}
-              label="Attendance"
-              focused={focused}
-            />
+            <TabIcon label="Attendance" focused={focused}>
+              <AttendanceIcon focused={focused} />
+            </TabIcon>
           ),
         }}
       />
@@ -93,7 +182,9 @@ const MainTabs: React.FC<Props> = ({ route }) => {
         initialParams={{ userName, userEmail, photo }}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon source={profileAnimation} label="Profile" focused={focused} />
+            <TabIcon label="Profile" focused={focused}>
+              <ProfileIcon focused={focused} />
+            </TabIcon>
           ),
         }}
       />
@@ -105,36 +196,38 @@ export default MainTabs;
 
 const styles = StyleSheet.create({
   tabBar: {
-    height: 86,
-    paddingTop: 8,
+    height: 88,
+    paddingTop: 20,
     paddingBottom: 10,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    backgroundColor: '#FFFFFF',
   },
   tabItem: {
     width: 78,
-    height: 58,
+    height: 60,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconWrap: {
-    width: 30,
-    height: 30,
+    width: 38,
+    height: 38,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
-  lottieIcon: {
-    width: 28,
-    height: 28,
+  iconWrapFocused: {
+    backgroundColor: '#EEF2FF',
   },
   tabLabel: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#94A3B8',
     textAlign: 'center',
+    fontWeight: '600',
   },
   tabLabelFocused: {
-    color: '#3D82F6',
+    color: '#4F46E5',
     fontWeight: '700',
   },
 });

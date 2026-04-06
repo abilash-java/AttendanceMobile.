@@ -39,6 +39,7 @@ const sendLeaveRequestEmails = async ({
   reason,
   fromDate,
   toDate,
+  leaveType,
 }) => {
   const approveLink = `${process.env.APP_BASE_URL}/leave/approve/${leaveId}`;
   const rejectLink = `${process.env.APP_BASE_URL}/leave/reject/${leaveId}`;
@@ -52,6 +53,7 @@ const sendLeaveRequestEmails = async ({
         <h3>Leave Request Submitted</h3>
         <p>Hello ${employeeName || 'Employee'},</p>
         <p>Your leave request has been submitted successfully.</p>
+        <p><strong>Type:</strong> ${leaveType || 'Casual'}</p>
         <p><strong>Reason:</strong> ${reason}</p>
         <p><strong>From:</strong> ${fromDate}</p>
         <p><strong>To:</strong> ${toDate}</p>
@@ -67,6 +69,7 @@ const sendLeaveRequestEmails = async ({
         <h3>New Leave Request</h3>
         <p><strong>Employee:</strong> ${employeeName}</p>
         <p><strong>Email:</strong> ${employeeEmail}</p>
+        <p><strong>Type:</strong> ${leaveType || 'Casual'}</p>
         <p><strong>Reason:</strong> ${reason}</p>
         <p><strong>From:</strong> ${fromDate}</p>
         <p><strong>To:</strong> ${toDate}</p>
@@ -360,10 +363,10 @@ app.post('/attendance/manual', async (req, res) => {
     const {
       employee_name,
       employee_email,
-      reason,
-      from_date,
-      to_date,
-      leave_type,
+      attendance_date,
+      check_in_time,
+      check_out_time,
+      notes,
     } = req.body;
 
     if (
@@ -396,19 +399,24 @@ app.post('/attendance/manual', async (req, res) => {
 
     const { data, error } = await supabase
       .from('attendance')
-      .insert([
+      .upsert(
+        [
+          {
+            employee_name,
+            employee_email,
+            attendance_date,
+            check_in_time,
+            check_out_time,
+            total_hours: totalHours,
+            hours_worked: totalHours,
+            notes,
+            status: 'Completed',
+          },
+        ],
         {
-          employee_name,
-          employee_email,
-          attendance_date,
-          check_in_time,
-          check_out_time,
-          total_hours: totalHours,
-          hours_worked: totalHours,
-          notes,
-          status: 'Completed',
-        },
-      ])
+          onConflict: 'employee_email,attendance_date',
+        }
+      )
       .select();
 
     if (error) {
@@ -442,6 +450,7 @@ app.post('/leave-request', async (req, res) => {
       reason,
       from_date,
       to_date,
+      leave_type,
     } = req.body;
 
     if (!employee_email || !reason || !from_date || !to_date) {
@@ -460,6 +469,7 @@ app.post('/leave-request', async (req, res) => {
           reason,
           from_date,
           to_date,
+          leave_type: leave_type || 'Casual',
           status: 'Pending',
         },
       ])
@@ -481,6 +491,7 @@ app.post('/leave-request', async (req, res) => {
       reason,
       fromDate: from_date,
       toDate: to_date,
+      leaveType: leave_type || 'Casual',
     });
 
     return res.status(201).json({
@@ -563,7 +574,7 @@ app.get('/leave/approve/:id', async (req, res) => {
         subject: 'Leave request approved',
         html: `
           <h3>Leave Request Approved</h3>
-          <p>Your leave request from <strong>${data.from_date}</strong> to <strong>${data.to_date}</strong> has been approved.</p>
+          <p>Your <strong>${data.leave_type || 'Casual'}</strong> leave request from <strong>${data.from_date}</strong> to <strong>${data.to_date}</strong> has been approved.</p>
         `,
       });
     } catch (mailError) {
@@ -610,7 +621,7 @@ app.get('/leave/reject/:id', async (req, res) => {
         subject: 'Leave request rejected',
         html: `
           <h3>Leave Request Rejected</h3>
-          <p>Your leave request from <strong>${data.from_date}</strong> to <strong>${data.to_date}</strong> has been rejected.</p>
+          <p>Your <strong>${data.leave_type || 'Casual'}</strong> leave request from <strong>${data.from_date}</strong> to <strong>${data.to_date}</strong> has been rejected.</p>
         `,
       });
     } catch (mailError) {
