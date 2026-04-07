@@ -7,6 +7,7 @@ import HomeScreen from '../screens/HomeScreen';
 import MailScreen from '../screens/MailScreen';
 import AttendanceEntryScreen from '../screens/AttendanceEntryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import HistoryScreen from '../screens/HistoryScreen';
 
 import { MainTabParamList, RootStackParamList } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
@@ -18,10 +19,10 @@ type Props = {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const HomeIcon = ({ focused }: { focused: boolean }) => {
-  const color = focused ? '#4F46E5' : '#94A3B8';
-
+  const color = '#FFFFFF';
+  const opacity = focused ? 1 : 0.75;
   return (
-    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" opacity={opacity}>
       <Path
         d="M4 10.5L12 4L20 10.5V19A1.5 1.5 0 0 1 18.5 20.5H5.5A1.5 1.5 0 0 1 4 19V10.5Z"
         stroke={color}
@@ -38,20 +39,41 @@ const HomeIcon = ({ focused }: { focused: boolean }) => {
   );
 };
 
-const MailIcon = ({ focused }: { focused: boolean }) => {
-  const color = focused ? '#4F46E5' : '#94A3B8';
-
+const HistoryIcon = ({ focused }: { focused: boolean }) => {
+  const color = '#FFFFFF';
+  const opacity = focused ? 1 : 0.75;
   return (
-    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
-      <Rect
-        x="3"
-        y="5"
-        width="18"
-        height="14"
-        rx="2.5"
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" opacity={opacity}>
+      <Path
+        d="M12 8V12L15 15"
         stroke={color}
         strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
+      <Path
+        d="M20 12A8 8 0 1 1 17.66 6.34"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <Path
+        d="M20 4V8H16"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};
+
+const MailIcon = ({ focused }: { focused: boolean }) => {
+  const color = '#FFFFFF';
+  const opacity = focused ? 1 : 0.75;
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" opacity={opacity}>
+      <Rect x="3" y="5" width="18" height="14" rx="2.5" stroke={color} strokeWidth="1.8" />
       <Path
         d="M4.5 7L12 12.5L19.5 7"
         stroke={color}
@@ -64,19 +86,11 @@ const MailIcon = ({ focused }: { focused: boolean }) => {
 };
 
 const AttendanceIcon = ({ focused }: { focused: boolean }) => {
-  const color = focused ? '#4F46E5' : '#94A3B8';
-
+  const color = '#FFFFFF';
+  const opacity = focused ? 1 : 0.75;
   return (
-    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
-      <Rect
-        x="3"
-        y="4"
-        width="18"
-        height="17"
-        rx="3"
-        stroke={color}
-        strokeWidth="1.8"
-      />
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" opacity={opacity}>
+      <Rect x="3" y="4" width="18" height="17" rx="3" stroke={color} strokeWidth="1.8" />
       <Path d="M8 2V6" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
       <Path d="M16 2V6" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
       <Path d="M3 9H21" stroke={color} strokeWidth="1.8" />
@@ -92,10 +106,10 @@ const AttendanceIcon = ({ focused }: { focused: boolean }) => {
 };
 
 const ProfileIcon = ({ focused }: { focused: boolean }) => {
-  const color = focused ? '#4F46E5' : '#94A3B8';
-
+  const color = '#FFFFFF';
+  const opacity = focused ? 1 : 0.75;
   return (
-    <Svg width={34} height={34} viewBox="0 0 24 24" fill="none">
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" opacity={opacity}>
       <Circle cx="12" cy="8" r="4" stroke={color} strokeWidth="1.8" />
       <Path
         d="M5 19C6.5 15.8 9 14.5 12 14.5C15 14.5 17.5 15.8 19 19"
@@ -117,12 +131,10 @@ const TabIcon = ({
   children: React.ReactNode;
 }) => (
   <View style={styles.tabItem}>
-    <View style={[styles.iconWrap, focused && styles.iconWrapFocused]}>
+    <View style={[styles.iconFill, focused && styles.iconFillFocused]}>
       {children}
     </View>
-    <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>
-      {label}
-    </Text>
+    <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>{label}</Text>
   </View>
 );
 
@@ -149,7 +161,18 @@ const MainTabs: React.FC<Props> = ({ route }) => {
           ),
         }}
       />
-
+      <Tab.Screen
+        name="History"
+        component={HistoryScreen}
+        initialParams={{ userName, userEmail, accessToken, photo }}
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="History" focused={focused}>
+              <HistoryIcon focused={focused} />
+            </TabIcon>
+          ),
+        }}
+      />
       <Tab.Screen
         name="Mail"
         component={MailScreen}
@@ -162,7 +185,6 @@ const MainTabs: React.FC<Props> = ({ route }) => {
           ),
         }}
       />
-
       <Tab.Screen
         name="AttendanceEntry"
         component={AttendanceEntryScreen}
@@ -175,7 +197,6 @@ const MainTabs: React.FC<Props> = ({ route }) => {
           ),
         }}
       />
-
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
@@ -196,38 +217,40 @@ export default MainTabs;
 
 const styles = StyleSheet.create({
   tabBar: {
-    height: 88,
-    paddingTop: 20,
-    paddingBottom: 10,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: '#FFFFFF',
+    height: 92,
+    paddingTop: 8,
+    paddingBottom: 12,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: '#2E1663',
+    borderTopWidth: 0,
+    elevation: 0,
   },
   tabItem: {
-    width: 78,
-    height: 60,
+    width: 72,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrap: {
-    width: 38,
+  iconFill: {
+    width: 52,
     height: 38,
-    borderRadius: 14,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'transparent',
     marginBottom: 4,
   },
-  iconWrapFocused: {
-    backgroundColor: '#EEF2FF',
+  iconFillFocused: {
+    backgroundColor: '#8B5CF6',
   },
   tabLabel: {
     fontSize: 11,
-    color: '#94A3B8',
-    textAlign: 'center',
+    color: '#E9D5FF',
     fontWeight: '600',
   },
   tabLabelFocused: {
-    color: '#4F46E5',
+    color: '#FFFFFF',
     fontWeight: '700',
   },
 });

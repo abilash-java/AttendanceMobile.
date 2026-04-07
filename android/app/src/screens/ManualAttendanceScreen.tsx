@@ -16,6 +16,22 @@ import api from '../services/api';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ManualAttendanceScreen'>;
 
+const COLORS = {
+  bg: '#24114E',
+  card: '#3B1E73',
+  cardSoft: '#4A2A91',
+  primary: '#8B5CF6',
+  primaryDark: '#6D28D9',
+  text: '#FFFFFF',
+  textSoft: '#DDD6FE',
+  textMuted: '#C4B5FD',
+  border: '#5B3C95',
+  successBg: '#DCFCE7',
+  successText: '#15803D',
+  warningBg: '#FEF3C7',
+  warningText: '#B45309',
+};
+
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -29,20 +45,18 @@ const formatDate = (date: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
-const formatTime = (date: Date): string => {
-  const hours = date.getHours();
-  const minutes = `${date.getMinutes()}`.padStart(2, '0');
-  const displayHour = hours % 12 === 0 ? 12 : hours % 12;
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  return `${`${displayHour}`.padStart(2, '0')}:${minutes} ${ampm}`;
+const formatTime = (hour: number, minute: number, ampm: 'AM' | 'PM') => {
+  return `${`${hour}`.padStart(2, '0')}:${`${minute}`.padStart(2, '0')} ${ampm}`;
 };
 
-const toIsoWithDateTime = (dateObj: Date, hour: number, minute: number): string => {
+const toIsoWithDateTime = (dateObj: Date, hour: number, minute: number, ampm: 'AM' | 'PM'): string => {
+  let h = hour % 12;
+  if (ampm === 'PM') h += 12;
   const combined = new Date(
     dateObj.getFullYear(),
     dateObj.getMonth(),
     dateObj.getDate(),
-    hour,
+    h,
     minute,
     0
   );
@@ -56,7 +70,6 @@ const buildCalendarDays = (date: Date) => {
   const totalDays = new Date(year, month + 1, 0).getDate();
 
   const result: Array<number | null> = [];
-
   for (let i = 0; i < firstDay; i += 1) result.push(null);
   for (let d = 1; d <= totalDays; d += 1) result.push(d);
   while (result.length % 7 !== 0) result.push(null);
@@ -70,14 +83,14 @@ const isSameDay = (a: Date, b: Date) =>
   a.getDate() === b.getDate();
 
 const AttendanceIcon = () => (
-  <Svg width={30} height={30} viewBox="0 0 24 24" fill="none">
-    <Rect x="3" y="4" width="18" height="17" rx="3" stroke="#4F46E5" strokeWidth="1.8" />
-    <Path d="M8 2V6" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
-    <Path d="M16 2V6" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
-    <Path d="M3 9H21" stroke="#4F46E5" strokeWidth="1.8" />
-    <Circle cx="9" cy="14" r="1" fill="#4F46E5" />
-    <Circle cx="13" cy="14" r="1" fill="#4F46E5" />
-    <Circle cx="17" cy="14" r="1" fill="#4F46E5" />
+  <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+    <Rect x="3" y="4" width="18" height="17" rx="3" stroke="#FFFFFF" strokeWidth="1.8" />
+    <Path d="M8 2V6" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M16 2V6" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M3 9H21" stroke="#FFFFFF" strokeWidth="1.8" />
+    <Circle cx="9" cy="14" r="1" fill="#FFFFFF" />
+    <Circle cx="13" cy="14" r="1" fill="#FFFFFF" />
+    <Circle cx="17" cy="14" r="1" fill="#FFFFFF" />
   </Svg>
 );
 
@@ -106,21 +119,15 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
   const attendanceDate = useMemo(() => formatDate(attendanceDateObj), [attendanceDateObj]);
   const calendarDays = useMemo(() => buildCalendarDays(calendarMonth), [calendarMonth]);
 
-  const checkInText = useMemo(() => {
-    const d = new Date();
-    let hour24 = checkInHour % 12;
-    if (checkInAmPm === 'PM') hour24 += 12;
-    d.setHours(hour24, checkInMinute, 0, 0);
-    return formatTime(d);
-  }, [checkInHour, checkInMinute, checkInAmPm]);
+  const checkInText = useMemo(
+    () => formatTime(checkInHour, checkInMinute, checkInAmPm),
+    [checkInHour, checkInMinute, checkInAmPm]
+  );
 
-  const checkOutText = useMemo(() => {
-    const d = new Date();
-    let hour24 = checkOutHour % 12;
-    if (checkOutAmPm === 'PM') hour24 += 12;
-    d.setHours(hour24, checkOutMinute, 0, 0);
-    return formatTime(d);
-  }, [checkOutHour, checkOutMinute, checkOutAmPm]);
+  const checkOutText = useMemo(
+    () => formatTime(checkOutHour, checkOutMinute, checkOutAmPm),
+    [checkOutHour, checkOutMinute, checkOutAmPm]
+  );
 
   const currentStatus = useMemo(() => {
     return checkInText && checkOutText ? 'Completed' : 'Incomplete';
@@ -132,14 +139,18 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
       return;
     }
 
-    let checkIn24 = checkInHour % 12;
-    if (checkInAmPm === 'PM') checkIn24 += 12;
-
-    let checkOut24 = checkOutHour % 12;
-    if (checkOutAmPm === 'PM') checkOut24 += 12;
-
-    const checkInIso = toIsoWithDateTime(attendanceDateObj, checkIn24, checkInMinute);
-    const checkOutIso = toIsoWithDateTime(attendanceDateObj, checkOut24, checkOutMinute);
+    const checkInIso = toIsoWithDateTime(
+      attendanceDateObj,
+      checkInHour,
+      checkInMinute,
+      checkInAmPm
+    );
+    const checkOutIso = toIsoWithDateTime(
+      attendanceDateObj,
+      checkOutHour,
+      checkOutMinute,
+      checkOutAmPm
+    );
 
     if (new Date(checkOutIso) <= new Date(checkInIso)) {
       Alert.alert('Validation', 'Check-out time must be later than check-in time');
@@ -161,6 +172,7 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
       if (response.data?.success) {
         setStatus('Completed');
         Alert.alert('Success', 'Manual attendance saved successfully');
+        navigation.goBack();
       } else {
         setStatus('Incomplete');
         Alert.alert('Error', 'Failed to save manual attendance');
@@ -358,6 +370,8 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
             <Text style={styles.backText}>‹</Text>
           </TouchableOpacity>
+          <Text style={styles.title}>Manual Attendance</Text>
+          <View style={styles.topSpacer} />
         </View>
 
         <View style={styles.headerCard}>
@@ -365,8 +379,8 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
             <AttendanceIcon />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Manual Attendance</Text>
-            <Text style={styles.subTitle}>
+            <Text style={styles.headerTitle}>Manual Attendance</Text>
+            <Text style={styles.headerSubTitle}>
               Add or update attendance for a selected date
             </Text>
           </View>
@@ -445,6 +459,7 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
             <TextInput
               style={styles.notesInput}
               placeholder="Enter notes"
+              placeholderTextColor={COLORS.textMuted}
               value={notes}
               onChangeText={setNotes}
               multiline
@@ -456,7 +471,7 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
             <View
               style={[
                 styles.statusChip,
-                currentStatus === 'Completed'
+                (status || currentStatus) === 'Completed'
                   ? styles.completedChip
                   : styles.incompleteChip,
               ]}
@@ -464,7 +479,7 @@ const ManualAttendanceScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text
                 style={[
                   styles.statusChipText,
-                  currentStatus === 'Completed'
+                  (status || currentStatus) === 'Completed'
                     ? styles.completedChipText
                     : styles.incompleteChipText,
                 ]}
@@ -494,7 +509,7 @@ export default ManualAttendanceScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F7F8FC',
+    backgroundColor: COLORS.bg,
   },
   container: {
     padding: 18,
@@ -502,23 +517,33 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
-    marginBottom: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: COLORS.cardSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   backText: {
+    color: COLORS.text,
     fontSize: 28,
-    color: '#111827',
     marginTop: -2,
   },
+  title: {
+    color: COLORS.text,
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  topSpacer: {
+    width: 42,
+  },
   headerCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.cardSoft,
     borderRadius: 22,
     padding: 16,
     marginBottom: 16,
@@ -529,37 +554,37 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
   },
-  title: {
-    fontSize: 26,
+  headerTitle: {
+    color: COLORS.text,
+    fontSize: 20,
     fontWeight: '800',
-    color: '#111827',
   },
-  subTitle: {
+  headerSubTitle: {
+    color: COLORS.textSoft,
     fontSize: 13,
-    color: '#6B7280',
     marginTop: 4,
   },
   formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    backgroundColor: COLORS.card,
+    borderRadius: 24,
     padding: 16,
   },
   fieldCard: {
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: COLORS.border,
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.cardSoft,
   },
   fieldLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     marginBottom: 6,
     fontWeight: '600',
   },
@@ -570,15 +595,15 @@ const styles = StyleSheet.create({
   },
   pickerText: {
     fontSize: 16,
-    color: '#111827',
+    color: COLORS.text,
     fontWeight: '700',
   },
   pickerArrow: {
     fontSize: 18,
-    color: '#6B7280',
+    color: COLORS.textSoft,
   },
   inlineCard: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COLORS.cardSoft,
     borderRadius: 18,
     padding: 14,
     marginBottom: 12,
@@ -586,7 +611,7 @@ const styles = StyleSheet.create({
   inlineTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: COLORS.text,
     marginBottom: 12,
   },
   calendarHeader: {
@@ -597,11 +622,11 @@ const styles = StyleSheet.create({
   calendarMonthText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#111827',
+    color: COLORS.text,
   },
   calendarNav: {
     fontSize: 24,
-    color: '#4F46E5',
+    color: COLORS.text,
     fontWeight: '700',
     paddingHorizontal: 8,
   },
@@ -615,7 +640,7 @@ const styles = StyleSheet.create({
     width: '14.2%',
     textAlign: 'center',
     fontSize: 12,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     fontWeight: '600',
   },
   calendarGrid: {
@@ -631,15 +656,15 @@ const styles = StyleSheet.create({
   },
   dayCellText: {
     fontSize: 14,
-    color: '#111827',
+    color: COLORS.text,
     fontWeight: '500',
   },
   selectedDayCell: {
-    backgroundColor: '#5B5CEB',
+    backgroundColor: COLORS.primary,
     borderRadius: 20,
   },
   selectedDayCellText: {
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontWeight: '700',
   },
   timeRow: {
@@ -651,7 +676,7 @@ const styles = StyleSheet.create({
   },
   timeLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     marginBottom: 8,
     fontWeight: '700',
   },
@@ -663,32 +688,32 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     marginBottom: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.card,
   },
   timeItemActive: {
-    backgroundColor: '#5B5CEB',
+    backgroundColor: COLORS.primary,
   },
   timeItemText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#111827',
+    color: COLORS.text,
   },
   timeItemTextActive: {
-    color: '#FFFFFF',
+    color: COLORS.text,
   },
   closeInlineButton: {
     alignSelf: 'flex-end',
     marginTop: 10,
   },
   closeInlineButtonText: {
-    color: '#4F46E5',
+    color: COLORS.text,
     fontSize: 13,
     fontWeight: '700',
   },
   notesInput: {
     minHeight: 90,
     fontSize: 15,
-    color: '#111827',
+    color: COLORS.text,
     textAlignVertical: 'top',
     padding: 0,
   },
@@ -702,7 +727,7 @@ const styles = StyleSheet.create({
   statusLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: COLORS.text,
   },
   statusChip: {
     paddingHorizontal: 14,
@@ -710,29 +735,29 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   completedChip: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: COLORS.successBg,
   },
   incompleteChip: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: COLORS.warningBg,
   },
   statusChipText: {
     fontSize: 12,
     fontWeight: '700',
   },
   completedChipText: {
-    color: '#15803D',
+    color: COLORS.successText,
   },
   incompleteChipText: {
-    color: '#B45309',
+    color: COLORS.warningText,
   },
   submitButton: {
-    backgroundColor: '#5B5CEB',
-    borderRadius: 16,
+    backgroundColor: COLORS.primary,
+    borderRadius: 18,
     paddingVertical: 16,
     alignItems: 'center',
   },
   submitButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontSize: 16,
     fontWeight: '700',
   },

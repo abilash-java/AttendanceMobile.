@@ -420,7 +420,6 @@ app.post('/attendance/manual', async (req, res) => {
       .select();
 
     if (error) {
-      console.error('Manual attendance DB error:', error);
       return res.status(500).json({
         success: false,
         message: error.message,
@@ -433,7 +432,199 @@ app.post('/attendance/manual', async (req, res) => {
       data,
     });
   } catch (err) {
-    console.error('Manual attendance server error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+});
+/* ---------------- PROFILE ---------------- */
+
+app.get('/profile', async (req, res) => {
+  try {
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'email is required',
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('email', email)
+      .maybeSingle();
+
+    if (error) {
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: data || null,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+});
+
+app.post('/profile', async (req, res) => {
+  try {
+    const {
+      email,
+      first_name,
+      last_name,
+      phone_number,
+      billing_address,
+      mailing_address,
+    } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'email is required',
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .upsert(
+        [
+          {
+            email,
+            first_name,
+            last_name,
+            phone_number,
+            billing_address,
+            mailing_address,
+            updated_at: new Date().toISOString(),
+          },
+        ],
+        {
+          onConflict: 'email',
+        }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.json({
+      success: true,
+      data,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+});
+
+app.get('/profile', async (req, res) => {
+  try {
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'email is required',
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('email', email)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Profile fetch error:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: data || {},
+    });
+  } catch (err) {
+    console.error('Profile fetch server error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+});
+
+app.post('/profile', async (req, res) => {
+  try {
+    const {
+      email,
+      first_name,
+      last_name,
+      phone_number,
+      billing_address,
+      mailing_address,
+    } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'email is required',
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .upsert(
+        [
+          {
+            email,
+            first_name,
+            last_name,
+            phone_number,
+            billing_address,
+            mailing_address,
+            updated_at: new Date().toISOString(),
+          },
+        ],
+        {
+          onConflict: 'email',
+        }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Profile save error:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.json({
+      success: true,
+      data,
+    });
+  } catch (err) {
+    console.error('Profile save server error:', err);
     return res.status(500).json({
       success: false,
       message: 'Internal server error',

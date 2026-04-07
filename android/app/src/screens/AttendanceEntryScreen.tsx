@@ -10,7 +10,7 @@ import {
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { MainTabParamList, RootStackParamList } from '../types/navigation';
 
 type Props = CompositeScreenProps<
@@ -18,14 +18,25 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
+const COLORS = {
+  bg: '#24114E',
+  card: '#3B1E73',
+  cardSoft: '#4A2A91',
+  primary: '#8B5CF6',
+  text: '#FFFFFF',
+  textSoft: '#DDD6FE',
+  textMuted: '#C4B5FD',
+};
+
 const ManualAttendanceIcon = () => (
   <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
-    <Rect x="3" y="4" width="18" height="17" rx="3" stroke="#4F46E5" strokeWidth="1.8" />
-    <Path d="M8 2V6" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
-    <Path d="M16 2V6" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
-    <Path d="M3 9H21" stroke="#4F46E5" strokeWidth="1.8" />
-    <Path d="M8 13H12" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
-    <Path d="M8 17H10.5" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
+    <Rect x="3" y="4" width="18" height="17" rx="3" stroke="#FFFFFF" strokeWidth="1.8" />
+    <Path d="M8 2V6" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M16 2V6" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M3 9H21" stroke="#FFFFFF" strokeWidth="1.8" />
+    <Circle cx="9" cy="14" r="1" fill="#FFFFFF" />
+    <Circle cx="13" cy="14" r="1" fill="#FFFFFF" />
+    <Circle cx="17" cy="14" r="1" fill="#FFFFFF" />
   </Svg>
 );
 
@@ -33,13 +44,13 @@ const LeaveRequestIcon = () => (
   <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
     <Path
       d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"
-      stroke="#4F46E5"
+      stroke="#FFFFFF"
       strokeWidth="1.8"
       strokeLinejoin="round"
     />
-    <Path d="M14 3V8H19" stroke="#4F46E5" strokeWidth="1.8" strokeLinejoin="round" />
-    <Path d="M9 13H15" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
-    <Path d="M9 17H13" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M14 3V8H19" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
+    <Path d="M9 13H15" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M9 17H13" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
   </Svg>
 );
 
@@ -51,7 +62,7 @@ const AttendanceEntryScreen: React.FC<Props> = ({ route, navigation }) => {
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Attendance</Text>
         <Text style={styles.subTitle}>
-          Choose the action you want to manage
+          Manage your attendance and leave in one place
         </Text>
 
         <TouchableOpacity
@@ -93,7 +104,7 @@ const AttendanceEntryScreen: React.FC<Props> = ({ route, navigation }) => {
           <View style={styles.cardContent}>
             <Text style={styles.cardTitle}>Leave Request</Text>
             <Text style={styles.cardSubTitle}>
-              Create and track your leave requests
+              Submit a leave request and track its status
             </Text>
           </View>
 
@@ -109,7 +120,7 @@ export default AttendanceEntryScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F5F7FB',
+    backgroundColor: COLORS.bg,
   },
   container: {
     padding: 18,
@@ -118,32 +129,27 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#111827',
+    color: COLORS.text,
   },
   subTitle: {
     fontSize: 14,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     marginTop: 6,
     marginBottom: 20,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    backgroundColor: COLORS.card,
+    borderRadius: 24,
     padding: 18,
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
   iconWrap: {
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: COLORS.cardSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -154,16 +160,17 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#111827',
+    color: COLORS.text,
   },
   cardSubTitle: {
     fontSize: 13,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     marginTop: 4,
+    lineHeight: 18,
   },
   arrow: {
     fontSize: 30,
-    color: '#9CA3AF',
+    color: COLORS.textMuted,
     marginLeft: 10,
   },
 });

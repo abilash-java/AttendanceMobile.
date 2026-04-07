@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { RootStackParamList } from '../types/navigation';
 import api from '../services/api';
 
@@ -29,11 +30,19 @@ type LeaveItem = {
 type FilterType = 'All' | 'Pending' | 'Approved' | 'Rejected';
 type LeaveType = 'Casual' | 'Sick';
 
-const formatDate = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
+const COLORS = {
+  bg: '#24114E',
+  card: '#3B1E73',
+  cardSoft: '#4A2A91',
+  primary: '#8B5CF6',
+  primaryDark: '#6D28D9',
+  text: '#FFFFFF',
+  textSoft: '#DDD6FE',
+  textMuted: '#C4B5FD',
+  border: '#5B3C95',
+  success: '#16A34A',
+  warning: '#D97706',
+  danger: '#DC2626',
 };
 
 const monthNames = [
@@ -53,10 +62,16 @@ const monthNames = [
 
 const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+const formatDate = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const buildCalendarDays = (date: Date) => {
   const year = date.getFullYear();
   const month = date.getMonth();
-
   const firstDayOfMonth = new Date(year, month, 1);
   const startingWeekday = firstDayOfMonth.getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -85,6 +100,20 @@ const isSameDay = (a: Date, b: Date): boolean => {
     a.getDate() === b.getDate()
   );
 };
+
+const LeaveIcon = () => (
+  <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"
+      stroke="#FFFFFF"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+    <Path d="M14 3V8H19" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
+    <Path d="M9 13H15" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M9 17H13" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+  </Svg>
+);
 
 const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
   const { userName, userEmail } = route.params || {};
@@ -116,9 +145,7 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
   const calendarDays = useMemo(() => buildCalendarDays(calendarMonth), [calendarMonth]);
 
   const filteredRequests = useMemo(() => {
-    if (activeFilter === 'All') {
-      return leaveRequests;
-    }
+    if (activeFilter === 'All') return leaveRequests;
     return leaveRequests.filter(item => item.status === activeFilter);
   }, [leaveRequests, activeFilter]);
 
@@ -137,7 +164,8 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
       } else {
         setLeaveRequests([]);
       }
-    } catch {
+    } catch (error) {
+      console.log('Leave request fetch error:', error);
       setLeaveRequests([]);
     } finally {
       setLoadingLeaveList(false);
@@ -226,9 +254,9 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
   };
 
   const statusColor = (status: string): string => {
-    if (status === 'Approved') return '#16A34A';
-    if (status === 'Rejected') return '#DC2626';
-    return '#D97706';
+    if (status === 'Approved') return COLORS.success;
+    if (status === 'Rejected') return COLORS.danger;
+    return COLORS.warning;
   };
 
   const renderCalendar = () => {
@@ -237,7 +265,7 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
     const selectedDate = calendarMode === 'from' ? leaveFromDateObj : leaveToDateObj;
 
     return (
-      <View style={styles.calendarCard}>
+      <View style={styles.inlineCard}>
         <View style={styles.calendarHeader}>
           <TouchableOpacity
             onPress={() =>
@@ -348,9 +376,22 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
           >
             <Text style={styles.backText}>‹</Text>
           </TouchableOpacity>
+
+          <Text style={styles.screenTitle}>Leave Request</Text>
+          <View style={styles.topSpacer} />
         </View>
 
-        <Text style={styles.screenTitle}>New Leave</Text>
+        <View style={styles.headerCard}>
+          <View style={styles.headerIconWrap}>
+            <LeaveIcon />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle}>New Leave</Text>
+            <Text style={styles.headerSubTitle}>
+              Submit and track your leave requests
+            </Text>
+          </View>
+        </View>
 
         <View style={styles.formCard}>
           <View style={styles.fieldCard}>
@@ -390,6 +431,7 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
             <TextInput
               style={styles.reasonInput}
               placeholder="Enter reason for leave"
+              placeholderTextColor={COLORS.textMuted}
               value={reason}
               onChangeText={setReason}
               multiline
@@ -403,6 +445,7 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
               onPress={() => openCalendar('from')}
             >
               <Text style={styles.dateValue}>{leaveFromDate}</Text>
+              <Text style={styles.dropdownArrow}>⌄</Text>
             </TouchableOpacity>
           </View>
 
@@ -413,6 +456,7 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
               onPress={() => openCalendar('to')}
             >
               <Text style={styles.dateValue}>{leaveToDate}</Text>
+              <Text style={styles.dropdownArrow}>⌄</Text>
             </TouchableOpacity>
           </View>
 
@@ -443,7 +487,7 @@ const LeaveRequestScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {loadingLeaveList ? (
           <View style={styles.loaderWrap}>
-            <ActivityIndicator size="small" color="#4F46E5" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
           </View>
         ) : filteredRequests.length > 0 ? (
           filteredRequests.map(item => (
@@ -492,7 +536,7 @@ export default LeaveRequestScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F7F8FC',
+    backgroundColor: COLORS.bg,
   },
   container: {
     padding: 18,
@@ -500,44 +544,75 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
-    marginBottom: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: COLORS.cardSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   backText: {
+    color: COLORS.text,
     fontSize: 28,
-    color: '#111827',
     marginTop: -2,
   },
   screenTitle: {
-    fontSize: 28,
+    color: COLORS.text,
+    fontSize: 22,
     fontWeight: '800',
-    color: '#111827',
-    marginBottom: 16,
   },
-  formCard: {
-    backgroundColor: '#FFFFFF',
+  topSpacer: {
+    width: 42,
+  },
+  headerCard: {
+    backgroundColor: COLORS.cardSoft,
     borderRadius: 22,
     padding: 16,
-    marginBottom: 20,
+    marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  headerTitle: {
+    color: COLORS.text,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  headerSubTitle: {
+    color: COLORS.textSoft,
+    fontSize: 13,
+    marginTop: 4,
+  },
+  formCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 24,
+    padding: 16,
+    marginBottom: 18,
   },
   fieldCard: {
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: COLORS.border,
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.cardSoft,
   },
   fieldLabel: {
     fontSize: 12,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     marginBottom: 6,
     fontWeight: '600',
   },
@@ -548,17 +623,17 @@ const styles = StyleSheet.create({
   },
   dropdownValue: {
     fontSize: 16,
-    color: '#111827',
+    color: COLORS.text,
     fontWeight: '700',
   },
   dropdownArrow: {
     fontSize: 18,
-    color: '#6B7280',
+    color: COLORS.textSoft,
   },
   dropdownMenu: {
     marginTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: COLORS.border,
     paddingTop: 10,
   },
   dropdownItem: {
@@ -566,26 +641,29 @@ const styles = StyleSheet.create({
   },
   dropdownItemText: {
     fontSize: 15,
-    color: '#111827',
+    color: COLORS.text,
     fontWeight: '600',
   },
   reasonInput: {
     fontSize: 15,
-    color: '#111827',
+    color: COLORS.text,
     minHeight: 60,
     textAlignVertical: 'top',
     padding: 0,
   },
   inlinePickerButton: {
     paddingVertical: 4,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   dateValue: {
     fontSize: 16,
-    color: '#111827',
+    color: COLORS.text,
     fontWeight: '700',
   },
-  calendarCard: {
-    backgroundColor: '#F8FAFC',
+  inlineCard: {
+    backgroundColor: COLORS.cardSoft,
     borderRadius: 18,
     padding: 14,
     marginBottom: 12,
@@ -598,11 +676,11 @@ const styles = StyleSheet.create({
   calendarMonthText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#111827',
+    color: COLORS.text,
   },
   calendarNav: {
     fontSize: 24,
-    color: '#4F46E5',
+    color: COLORS.text,
     fontWeight: '700',
     paddingHorizontal: 8,
   },
@@ -616,7 +694,7 @@ const styles = StyleSheet.create({
     width: '14.2%',
     textAlign: 'center',
     fontSize: 12,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     fontWeight: '600',
   },
   calendarGrid: {
@@ -632,15 +710,15 @@ const styles = StyleSheet.create({
   },
   dayCellText: {
     fontSize: 14,
-    color: '#111827',
+    color: COLORS.text,
     fontWeight: '500',
   },
   selectedDayCell: {
-    backgroundColor: '#5B5CEB',
+    backgroundColor: COLORS.primary,
     borderRadius: 20,
   },
   selectedDayCellText: {
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontWeight: '700',
   },
   closeCalendarButton: {
@@ -648,55 +726,55 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   closeCalendarButtonText: {
-    color: '#4F46E5',
+    color: COLORS.text,
     fontSize: 13,
     fontWeight: '700',
   },
   applyButton: {
-    backgroundColor: '#5B5CEB',
-    borderRadius: 16,
+    backgroundColor: COLORS.primary,
+    borderRadius: 18,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 4,
   },
   applyButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontSize: 16,
     fontWeight: '700',
   },
   listTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#111827',
+    color: COLORS.text,
     marginBottom: 12,
   },
   filterRow: {
     paddingBottom: 10,
   },
   filterChip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.cardSoft,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
     marginRight: 10,
   },
   filterChipActive: {
-    backgroundColor: '#5B5CEB',
+    backgroundColor: COLORS.primary,
   },
   filterChipText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6B7280',
+    color: COLORS.textSoft,
   },
   filterChipTextActive: {
-    color: '#FFFFFF',
+    color: COLORS.text,
   },
   loaderWrap: {
     paddingVertical: 18,
     alignItems: 'center',
   },
   requestCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 16,
     marginBottom: 12,
@@ -713,16 +791,16 @@ const styles = StyleSheet.create({
   requestReason: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#111827',
+    color: COLORS.text,
   },
   requestDates: {
     fontSize: 13,
-    color: '#6B7280',
+    color: COLORS.textSoft,
     marginTop: 4,
   },
   requestTypeText: {
     fontSize: 12,
-    color: '#5B5CEB',
+    color: COLORS.textMuted,
     marginTop: 6,
     fontWeight: '700',
   },
@@ -736,12 +814,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 18,
   },
   emptyText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: COLORS.textSoft,
   },
 });

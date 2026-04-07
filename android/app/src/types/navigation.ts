@@ -33,6 +33,12 @@ export type MainTabParamList = {
     accessToken: string;
     photo?: string;
   };
+  History: {
+    userName?: string;
+    userEmail?: string;
+    accessToken: string;
+    photo?: string;
+  };
   Mail: {
     accessToken: string;
     userName?: string;

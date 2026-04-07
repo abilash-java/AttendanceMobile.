@@ -1,212 +1,245 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-    SafeAreaView,
-    View,
-    Text,
-    StyleSheet,
-    FlatList,
-    ActivityIndicator,
-    Alert,
-    TouchableOpacity,
+  SafeAreaView,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Image,
+  RefreshControl,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { CompositeScreenProps } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MainTabParamList, RootStackParamList } from '../types/navigation';
+import { MainTabParamList } from '../types/navigation';
 
-type Props = CompositeScreenProps<
-    BottomTabScreenProps<MainTabParamList, 'Mail'>,
-    NativeStackScreenProps<RootStackParamList>
->;
+type Props = BottomTabScreenProps<MainTabParamList, 'Mail'>;
 
-type GmailMessageItem = {
-    id: string;
-    threadId: string;
-};
-
-type GmailHeader = {
-    name: string;
-    value: string;
+type GmailMessage = {
+  id: string;
+  threadId: string;
 };
 
 type GmailMessageDetail = {
-    id: string;
-    snippet: string;
-    payload?: {
-        headers?: GmailHeader[];
-    };
+  id: string;
+  snippet: string;
+  payload?: {
+    headers?: Array<{ name: string; value: string }>;
+  };
 };
 
-type MailItem = {
-    id: string;
-    subject: string;
-    from: string;
-    snippet: string;
+const COLORS = {
+  bg: '#24114E',
+  card: '#3B1E73',
+  cardSoft: '#4A2A91',
+  text: '#FFFFFF',
+  textSoft: '#DDD6FE',
+  textMuted: '#C4B5FD',
+  primary: '#8B5CF6',
 };
 
 const MailScreen: React.FC<Props> = ({ route, navigation }) => {
-    const { accessToken } = route.params;
-    const [emails, setEmails] = useState<MailItem[]>([]);
-    const [loading, setLoading] = useState(true);
+  const { accessToken } = route.params;
 
-    const getHeaderValue = (
-        headers: GmailHeader[] | undefined,
-        headerName: string
-    ): string => {
-        const header = headers?.find(
-            item => item.name.toLowerCase() === headerName.toLowerCase()
-        );
-        return header?.value || '';
-    };
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [emails, setEmails] = useState<GmailMessageDetail[]>([]);
 
-    const fetchInboxEmails = async (): Promise<void> => {
-        try {
-            setLoading(true);
+  const loadEmails = async (showRefresh = false) => {
+    try {
+      if (showRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
 
-            const listResponse = await fetch(
-                'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50',
-                {
-                    headers: {
-                        Authorization: `Bearer ${accessToken}`,
-                    },
-                }
-            );
-
-            const listData = await listResponse.json();
-
-            if (!listResponse.ok) {
-                throw new Error(listData.error?.message || 'Failed to fetch inbox');
-            }
-
-            const messages: GmailMessageItem[] = listData.messages || [];
-
-            const details = await Promise.all(
-                messages.map(async message => {
-                    const detailResponse = await fetch(
-                        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${message.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`,
-                        {
-                            headers: {
-                                Authorization: `Bearer ${accessToken}`,
-                            },
-                        }
-                    );
-
-                    const detailData: GmailMessageDetail = await detailResponse.json();
-
-                    return {
-                        id: detailData.id,
-                        subject: getHeaderValue(detailData.payload?.headers, 'Subject'),
-                        from: getHeaderValue(detailData.payload?.headers, 'From'),
-                        snippet: detailData.snippet || '',
-                    };
-                })
-            );
-
-            setEmails(details);
-        } catch (error: any) {
-            Alert.alert('Error', error.message || 'Failed to load emails');
-        } finally {
-            setLoading(false);
+      const listResponse = await fetch(
+        'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=15',
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
         }
-    };
+      );
 
-    useEffect(() => {
-        fetchInboxEmails();
-    }, []);
+      const listData = await listResponse.json();
+      const messages: GmailMessage[] = listData?.messages || [];
 
-    const renderItem = ({ item }: { item: MailItem }) => (
-        <TouchableOpacity
-            style={styles.mailCard}
-            onPress={() =>
-                navigation.navigate('MailDetail', {
-                    accessToken,
-                    messageId: item.id,
-                })
+      const details = await Promise.all(
+        messages.map(async item => {
+          const detailResponse = await fetch(
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${item.id}`,
+            {
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+              },
             }
-        >
-            <Text style={styles.subject}>{item.subject || '(No Subject)'}</Text>
-            <Text style={styles.from}>{item.from}</Text>
-            <Text style={styles.snippet}>{item.snippet}</Text>
-        </TouchableOpacity>
-    );
+          );
+          return detailResponse.json();
+        })
+      );
 
+      setEmails(details);
+    } catch (error) {
+      console.log('Mail load error:', error);
+      setEmails([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      loadEmails();
+    }, [accessToken])
+  );
+
+  const getHeader = (mail: GmailMessageDetail, headerName: string) => {
     return (
-        <SafeAreaView style={styles.safeArea}>
-            <View style={styles.header}>
-                <Text style={styles.title}>Inbox</Text>
-                <TouchableOpacity onPress={fetchInboxEmails}>
-                    <Text style={styles.refreshText}>Refresh</Text>
-                </TouchableOpacity>
-            </View>
-
-            {loading ? (
-                <View style={styles.loaderWrap}>
-                    <ActivityIndicator size="large" color="#0A2A66" />
-                </View>
-            ) : (
-                <FlatList
-                    data={emails}
-                    keyExtractor={item => item.id}
-                    renderItem={renderItem}
-                    contentContainerStyle={styles.listContent}
-                />
-            )}
-        </SafeAreaView>
+      mail.payload?.headers?.find(
+        h => h.name.toLowerCase() === headerName.toLowerCase()
+      )?.value || ''
     );
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => loadEmails(true)} />
+        }
+      >
+        <Text style={styles.title}>Mail</Text>
+        <Text style={styles.subTitle}>Your latest inbox messages</Text>
+
+        {loading ? (
+          <View style={styles.loaderWrap}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+          </View>
+        ) : emails.length > 0 ? (
+          emails.map(mail => {
+            const subject = getHeader(mail, 'Subject') || 'No Subject';
+            const from = getHeader(mail, 'From') || 'Unknown Sender';
+
+            return (
+              <TouchableOpacity
+                key={mail.id}
+                style={styles.mailCard}
+                onPress={() =>
+                  navigation.getParent()?.navigate('MailDetail', {
+                    accessToken,
+                    messageId: mail.id,
+                  })
+                }
+              >
+                <View style={styles.mailAvatar}>
+                  <Text style={styles.mailAvatarText}>
+                    {from.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+
+                <View style={styles.mailContent}>
+                  <Text style={styles.mailSubject} numberOfLines={1}>
+                    {subject}
+                  </Text>
+                  <Text style={styles.mailFrom} numberOfLines={1}>
+                    {from}
+                  </Text>
+                  <Text style={styles.mailSnippet} numberOfLines={2}>
+                    {mail.snippet}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })
+        ) : (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>No emails found</Text>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
 };
 
 export default MailScreen;
 
 const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: '#F4F7FB',
-    },
-    header: {
-        paddingHorizontal: 20,
-        paddingVertical: 16,
-        backgroundColor: '#FFFFFF',
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    title: {
-        fontSize: 20,
-        fontWeight: '700',
-        color: '#1C2B4A',
-    },
-    refreshText: {
-        color: '#0A2A66',
-        fontWeight: '600',
-    },
-    loaderWrap: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    listContent: {
-        padding: 16,
-    },
-    mailCard: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 14,
-        padding: 16,
-        marginBottom: 12,
-    },
-    subject: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: '#1C2B4A',
-        marginBottom: 6,
-    },
-    from: {
-        fontSize: 13,
-        color: '#4B5563',
-        marginBottom: 8,
-    },
-    snippet: {
-        fontSize: 14,
-        color: '#6B7280',
-        lineHeight: 20,
-    },
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+  },
+  container: {
+    padding: 18,
+    paddingBottom: 30,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  subTitle: {
+    fontSize: 14,
+    color: COLORS.textSoft,
+    marginTop: 6,
+    marginBottom: 18,
+  },
+  loaderWrap: {
+    paddingTop: 60,
+    alignItems: 'center',
+  },
+  mailCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 22,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  mailAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: COLORS.cardSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  mailAvatarText: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  mailContent: {
+    flex: 1,
+  },
+  mailSubject: {
+    color: COLORS.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  mailFrom: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+    marginTop: 4,
+  },
+  mailSnippet: {
+    color: COLORS.textSoft,
+    fontSize: 13,
+    marginTop: 8,
+    lineHeight: 18,
+  },
+  emptyCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 22,
+    padding: 18,
+  },
+  emptyText: {
+    color: COLORS.textSoft,
+    fontSize: 14,
+  },
 });
