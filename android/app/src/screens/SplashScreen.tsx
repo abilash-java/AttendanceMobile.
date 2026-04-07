@@ -114,7 +114,7 @@ export default SplashScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
   },
   container: {
     flex: 1,

@@ -67,7 +67,7 @@ const LoginScreen: React.FC<Props> = ({ navigation, onLoginSuccess }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#0A2A66" />
+      <StatusBar barStyle="light-content" backgroundColor="#24114E" />
       <View style={styles.container}>
         <View style={styles.topSection}>
           <View style={styles.logoBox}>
@@ -118,14 +118,14 @@ export default LoginScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
   },
   container: {
     flex: 1,
     backgroundColor: '#F4F7FB',
   },
   topSection: {
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
     paddingTop: 40,
     paddingBottom: 50,
     alignItems: 'center',
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 8,
   },
-  logoText: { fontSize: 32, fontWeight: '700', color: '#0A2A66' },
+  logoText: { fontSize: 32, fontWeight: '700', color: '#24114E' },
   companyName: {
     fontSize: 22,
     fontWeight: '700',
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   loginButton: {
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
     paddingVertical: 15,
     borderRadius: 12,
     alignItems: 'center',
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   contactText: {
-    color: '#0A2A66',
+    color: '#24114E',
     fontSize: 14,
     fontWeight: '700',
   },

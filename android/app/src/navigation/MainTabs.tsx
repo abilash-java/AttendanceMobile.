@@ -219,9 +219,7 @@ const styles = StyleSheet.create({
   tabBar: {
     height: 92,
     paddingTop: 8,
-    paddingBottom: 12,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    paddingBottom: 8,
     backgroundColor: '#2E1663',
     borderTopWidth: 0,
     elevation: 0,
@@ -239,7 +237,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
-    marginBottom: 4,
+    marginBottom: 3,
   },
   iconFillFocused: {
     backgroundColor: '#8B5CF6',

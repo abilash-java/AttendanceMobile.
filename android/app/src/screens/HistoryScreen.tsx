@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   emptyCard: {
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
     borderRadius: 20,
     padding: 18,
   },
