@@ -8,38 +8,53 @@ import {
   StatusBar,
   Alert,
 } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import {
   GoogleSignin,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
+import { saveSession } from '../utils/session';
+import radcomLogoSvg from '../assets/radcomLogoSvg';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'Login'> & {
+  onLoginSuccess?: (params: RootStackParamList['MainTabs']) => void | Promise<void>;
+};
 
 GoogleSignin.configure({
   webClientId:
     '876548305796-ohhvest0417qglptmd6su0a83u2jbe7l.apps.googleusercontent.com',
+  scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
 });
 
-const LoginScreen: React.FC<Props> = ({ navigation }) => {
+const LoginScreen: React.FC<Props> = ({ navigation, onLoginSuccess }) => {
   const handleGoogleLogin = async (): Promise<void> => {
     try {
+      await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
-      console.log('Google User Info:', userInfo);
+      const tokens = await GoogleSignin.getTokens();
 
       const userName = userInfo?.data?.user?.name ?? 'Employee';
       const userEmail = userInfo?.data?.user?.email ?? '';
+      const photo = userInfo?.data?.user?.photo ?? '';
+      const accessToken = tokens.accessToken;
 
-      Alert.alert('Login Successful', `Welcome ${userName}`);
-
-      navigation.replace('Home', {
+      const sessionData = {
         userName,
         userEmail,
-      });
-    } catch (error: any) {
-      console.log('Google Sign-In Error:', error);
+        accessToken,
+        photo,
+      };
 
+      await saveSession(sessionData);
+
+      if (onLoginSuccess) {
+        await onLoginSuccess(sessionData);
+      }
+
+      navigation.replace('MainTabs', sessionData);
+    } catch (error: any) {
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
         Alert.alert('Cancelled', 'Google sign in was cancelled');
       } else if (error.code === statusCodes.IN_PROGRESS) {
@@ -52,14 +67,12 @@ const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#0A2A66" />
-
+      <StatusBar barStyle="light-content" backgroundColor="#24114E" />
       <View style={styles.container}>
         <View style={styles.topSection}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>R</Text>
+          <View style={styles.logoBox}>
+            <SvgXml xml={radcomLogoSvg} width={150} height={60} />
           </View>
-
           <Text style={styles.companyName}>Radcom Software Services</Text>
           <Text style={styles.tagline}>Attendance Management Portal</Text>
         </View>
@@ -105,34 +118,31 @@ export default LoginScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
   },
   container: {
     flex: 1,
     backgroundColor: '#F4F7FB',
   },
   topSection: {
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
     paddingTop: 40,
     paddingBottom: 50,
     alignItems: 'center',
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
   },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#FFFFFF',
+  logoBox: {
+    width: 170,
+    height: 70,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 8,
   },
-  logoText: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#0A2A66',
-  },
+  logoText: { fontSize: 32, fontWeight: '700', color: '#24114E' },
   companyName: {
     fontSize: 22,
     fontWeight: '700',
@@ -188,7 +198,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   loginButton: {
-    backgroundColor: '#0A2A66',
+    backgroundColor: '#24114E',
     paddingVertical: 15,
     borderRadius: 12,
     alignItems: 'center',
@@ -208,7 +218,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   contactText: {
-    color: '#0A2A66',
+    color: '#24114E',
     fontSize: 14,
     fontWeight: '700',
   },
